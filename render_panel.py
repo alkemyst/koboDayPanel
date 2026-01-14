@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+
+import os
+from datetime import datetime
+
+from PIL import Image, ImageDraw, ImageFont
+
+from versetto import get_versetto_del_giorno
+from weather import get_meteo, get_next24h_precip_and_temp
+from calendar_events import get_today_events
+
+# Kobo Aura H2O resolution (portrait)
+WIDTH, HEIGHT = 1080, 1430
+
+
+def _load_font(size: int) -> ImageFont.FreeTypeFont:
+    """
+    Try a few common fonts; fall back to default if none found.
+    """
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            try:
+                return ImageFont.truetype(path, size)
+            except Exception:
+                continue
+    return ImageFont.load_default()
+
+
+def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int):
+    """
+    Simple word-wrap using draw.textbbox (Pillow 10+).
+    """
+    words = text.split()
+    lines = []
+    line = ""
+
+    for word in words:
+        test = (line + " " + word).strip()
+        bbox = draw.textbbox((0, 0), test, font=font)
+        w = bbox[2] - bbox[0]
+        if w > max_width and line:
+            lines.append(line)
+            line = word
+        else:
+            line = test
+
+    if line:
+        lines.append(line)
+
+    return lines
+
+
+def render_panel(output_path: str):
+    # --- Env config ---
+    ow_api_key = os.getenv("OPENWEATHER_API_KEY")
+    ow_api_town_code = os.getenv("OPENWEATHER_API_TOWN_CODE")
+    if not ow_api_key:
+        raise RuntimeError("OPENWEATHER_API_KEY non è impostata.")
+    if not ow_api_town_code:
+        raise RuntimeError("OPENWEATHER_API_TOWN_CODE non è impostata.")
+
+    # --- Data fetch ---
+    verse, ref = get_versetto_del_giorno()
+    meteo = get_meteo(ow_api_key, ow_api_town_code)
+    hist24 = get_next24h_precip_and_temp(ow_api_key, ow_api_town_code)
+    events = get_today_events()
+
+    # --- Canvas ---
+    img = Image.new("L", (WIDTH, HEIGHT), 255)
+    draw = ImageDraw.Draw(img)
+
+    # bigger fonts
+    font_big = _load_font(44)
+    font_reg = _load_font(32)
+    font_small = _load_font(26)
+
+    margin = 40
+    y = margin
+
+    # --- 1) Verse reference ---
+    draw.text((margin, y), ref, font=font_big, fill=0)
+    y += 52
+
+    # --- 2) Verse text ---
+    max_text_width = WIDTH - 2 * margin
+    verse_lines = _wrap_text(draw, verse, font_reg, max_text_width)
+
+    for line in verse_lines:
+        draw.text((margin, y), line, font=font_reg, fill=0)
+        y += 36
+
+    y += 24  # spacer
+
+    # --- 3) Current weather ---
+    icon = meteo["icon_char"]
+    temp = meteo["temperature"]
+    desc = meteo["description"]
+
+    weather_line = f"{icon}  {temp:.1f}°C  {desc}"
+    draw.text((margin, y), weather_line, font=font_reg, fill=0)
+
+    # Date/time (small, top-right)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    draw.text((WIDTH - margin - 280, y), now_str, font=font_small, fill=0)
+
+    y += 52
+
+    # --- 4) Precip + temp next 24h ---
+    hist_top = y + 10
+    hist_height = 240  # a bit taller
+    hist_bottom = hist_top + hist_height
+    left = margin
+    right = WIDTH - margin
+
+    draw.text((margin, y), "Prossime 24 ore:", font=font_reg, fill=0)
+    y += 40
+
+    # axis
+    draw.line((left, hist_bottom, right, hist_bottom), fill=0)
+
+    if hist24:
+        max_precip = max(e["precip_mm"] for e in hist24) or 1.0
+        n = len(hist24)
+        col_w = (right - left) / max(n, 1)
+
+        for i, entry in enumerate(hist24):
+            tlabel = entry["time"].strftime("%H:%M")
+            mm = entry["precip_mm"]
+            tC = entry["temp_c"]
+
+            x_center = left + (i + 0.5) * col_w
+
+            # bar height
+            if mm > 0:
+                h = int((mm / max_precip) * (hist_height - 40))
+                x0 = int(x_center - col_w * 0.3)
+                x1 = int(x_center + col_w * 0.3)
+                y0 = hist_bottom - h
+                y1 = hist_bottom
+                draw.rectangle((x0, y0, x1, y1), fill=0)
+
+            label_y = hist_bottom + 6
+            # time label
+            draw.text((x_center - 25, label_y), tlabel, font=font_small, fill=0)
+            # temperature label just below
+            draw.text((x_center - 30, label_y + 26), f"{int(round(tC))}°", font=font_small, fill=0)
+
+        y = hist_bottom + 60
+    else:
+        draw.text((margin, hist_top), "Nessuna previsione disponibile.", font=font_reg, fill=0)
+        y = hist_top + 60
+
+    # --- 5) Events ---
+    y += 10
+    draw.text((margin, y), "Oggi:", font=font_big, fill=0)
+    y += 44
+
+    if not events:
+        draw.text((margin, y), "Nessun evento di oggi.", font=font_small, fill=0)
+    else:
+        for ev in events:
+            if ev["all_day"]:
+                text = f"[TUTTO IL GIORNO] {ev['summary']}"
+            else:
+                start = ev["start"].strftime("%H:%M")
+                end = ev["end"].strftime("%H:%M") if ev["end"] else ""
+                text = f"{start}-{end} {ev['summary']}"
+
+            draw.text((margin, y), text, font=font_small, fill=0)
+            y += 28
+            if y > HEIGHT - 40:
+                break
+
+    img.save(output_path, "PNG")
+
+
+if __name__ == "__main__":
+    render_panel("panel.png")
