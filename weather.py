@@ -1,27 +1,25 @@
 import requests
-from weather_theme import get_eink_icon_for_weather_id
+from datetime import datetime, timedelta, timezone
+from weather_theme import get_eink_icon_for_weather_id  # se lo usi già
 
 def get_meteo(key, town_code):
     """
-    Ritorna i dati meteo attuali (OpenWeather).
-    key = la tua chiave personale OpenWeatherMap.
-    town_code = il valore numerico che indica la tua città
+    Come prima: meteo attuale.
     """
-    url = (
-        "https://api.openweathermap.org/data/2.5/weather"
-        f"?id={town_code}"
-        "&units=metric"
-        f"&appid={key}"
-    )
+    url = "https://api.openweathermap.org/data/2.5/weather"
+    params = {
+        "id": town_code,
+        "units": "metric",
+        "appid": key,
+    }
 
-    resp = requests.get(url)
+    resp = requests.get(url, params=params)
     resp.raise_for_status()
     data = resp.json()
 
     wid = data["weather"][0]["id"]
     icon_char = get_eink_icon_for_weather_id(wid)
 
-    # Estrai i campi utili
     meteo = {
         "temperature": data["main"]["temp"],
         "feels_like": data["main"]["feels_like"],
@@ -34,3 +32,50 @@ def get_meteo(key, town_code):
     }
 
     return meteo
+
+
+def get_today_precip_histogram(key, town_code):
+    """
+    Usa /data/2.5/forecast per ottenere le precipitazioni previste
+    oggi (rain["3h"] in mm) come lista di {time, precip_mm}.
+    """
+    url = "https://api.openweathermap.org/data/2.5/forecast"
+    params = {
+        "id": town_code,
+        "units": "metric",
+        "appid": key,
+    }
+
+    resp = requests.get(url, params=params)
+    resp.raise_for_status()
+    data = resp.json()
+
+    tz_offset = data["city"]["timezone"]  # seconds offset from UTC
+
+    # Data locale di "oggi" per quella location
+    now_utc = datetime.now(timezone.utc)
+    now_local = now_utc + timedelta(seconds=tz_offset)
+    today_local_date = now_local.date()
+
+    hist = []
+
+    for item in data["list"]:
+        dt_utc = datetime.fromtimestamp(item["dt"], tz=timezone.utc)
+        dt_local = dt_utc + timedelta(seconds=tz_offset)
+
+        if dt_local.date() != today_local_date:
+            continue
+
+        rain_mm = 0.0
+        rain = item.get("rain") or {}
+        if "3h" in rain:
+            rain_mm = float(rain["3h"])
+
+        hist.append({
+            "time": dt_local,
+            "precip_mm": rain_mm,
+        })
+
+    # Ordinato per ora
+    hist.sort(key=lambda x: x["time"])
+    return hist

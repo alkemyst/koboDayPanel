@@ -3,7 +3,7 @@
 import os
 
 from versetto import get_versetto_del_giorno
-from weather import get_meteo
+from weather import get_meteo, get_today_precip_histogram
 from calendar_events import get_today_events
 
 def main():
@@ -15,20 +15,38 @@ def main():
     if not ow_api_town_code:
         raise RuntimeError("OPENWEATHER_API_TOWN_CODE non è impostata.")
 
-    # --- Versetto del giorno ---
+    # Versetto
     versetto, riferimento = get_versetto_del_giorno()
     print("Versetto:", versetto)
     print("Riferimento:", riferimento)
     print()
 
-    # --- Meteo ---
+    # Meteo attuale
     meteo = get_meteo(ow_api_key, ow_api_town_code)
     print("📍 Meteo attuale:")
-    print(f"Descrizione: {meteo['icon_char']} {meteo['description']}")
+    print(f"Icona: {meteo['icon_char']}")
+    print(f"Descrizione: {meteo['description']}")
     print(f"Temperatura: {meteo['temperature']} °C")
     print(f"Vento: {meteo['windspeed']} m/s")
     print(f"Umidità {meteo['humidity']} %")
     print()
+
+    # Istogramma precipitazioni di oggi
+    hist = get_today_precip_histogram(ow_api_key, ow_api_town_code)
+    print("🌧 Previsioni precipitazioni oggi (mm / 3h):")
+    if not hist:
+        print("  Nessun dato di previsione per oggi.")
+    else:
+        # costruisci una barra proporzionale ai mm (1 blocco per mm, minimo 1 se >0)
+        for entry in hist:
+            tlabel = entry["time"].strftime("%H:%M")
+            mm = entry["precip_mm"]
+            if mm <= 0:
+                bar = ""
+            else:
+                blocks = max(1, int(round(mm)))
+                bar = "▇" * blocks
+            print(f"  {tlabel}  {mm:4.1f} mm  {bar}")
 
     # --- Calendario ---
     events = get_today_events()
