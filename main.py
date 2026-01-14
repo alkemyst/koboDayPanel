@@ -3,7 +3,7 @@
 import os
 
 from versetto import get_versetto_del_giorno
-from weather import get_meteo, get_today_precip_histogram
+from weather import get_meteo, get_next24h_precip_and_temp
 from calendar_events import get_today_events
 
 def main():
@@ -31,23 +31,26 @@ def main():
     print(f"Umidità {meteo['humidity']} %")
     print()
 
-    # Istogramma precipitazioni di oggi
-    hist = get_today_precip_histogram(ow_api_key, ow_api_town_code)
-    print("🌧 Previsioni precipitazioni oggi (mm / 3h):")
-    if not hist:
-        print("  Nessun dato di previsione per oggi.")
+    # Istogramma precipitazioni + temperature prossime 24 ore
+    hist24 = get_next24h_precip_and_temp(ow_api_key, ow_api_town_code)
+    print("🌧 Previsioni precipitazioni prossime 24 ore (mm / 3h) + temperatura:")
+
+    if not hist24:
+        print("  Nessun dato di previsione.")
     else:
-        # costruisci una barra proporzionale ai mm (1 blocco per mm, minimo 1 se >0)
-        for entry in hist:
+        for entry in hist24:
             tlabel = entry["time"].strftime("%H:%M")
             mm = entry["precip_mm"]
+            temp = entry["temp_c"]
+
             if mm <= 0:
                 bar = ""
             else:
-                blocks = max(1, int(round(mm)))
+                blocks = max(1, int(round(mm)))  # 1 blocco per mm, min 1 se >0
                 bar = "▇" * blocks
-            print(f"  {tlabel}  {mm:4.1f} mm  {bar}")
 
+            print(f"  {tlabel}  {mm:4.1f} mm  {bar}   {temp:4.1f} °C")
+    
     # --- Calendario ---
     events = get_today_events()
     print("📅 Appuntamenti di oggi:")
@@ -57,11 +60,12 @@ def main():
     else:
         for ev in events:
             if ev["all_day"]:
-                print(f"  [TUTTO IL GIORNO] {ev['summary']}")
+                print(f"  [Oggi] {ev['summary']}")
             else:
                 start = ev["start"].strftime("%H:%M")
                 end = ev["end"].strftime("%H:%M") if ev["end"] else ""
                 print(f"  {start}-{end}  {ev['summary']}")
+
 
 if __name__ == "__main__":
     main()

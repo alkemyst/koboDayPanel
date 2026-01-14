@@ -34,6 +34,54 @@ def get_meteo(key, town_code):
     return meteo
 
 
+def get_next24h_precip_and_temp(key, town_code):
+    """
+    Usa /data/2.5/forecast per ottenere precipitazioni e temperature
+    previste nelle prossime 24 ore, come lista di
+    {time, precip_mm, temp_c}.
+    """
+    url = "https://api.openweathermap.org/data/2.5/forecast"
+    params = {
+        "id": town_code,
+        "units": "metric",
+        "appid": key,
+    }
+
+    resp = requests.get(url, params=params)
+    resp.raise_for_status()
+    data = resp.json()
+
+    tz_offset = data["city"]["timezone"]  # seconds offset from UTC
+
+    # Ora locale nella zona della città
+    now_utc = datetime.now(timezone.utc)
+    now_local = now_utc + timedelta(seconds=tz_offset)
+    end_local = now_local + timedelta(hours=24)
+
+    hist = []
+
+    for item in data["list"]:
+        dt_utc = datetime.fromtimestamp(item["dt"], tz=timezone.utc)
+        dt_local = dt_utc + timedelta(seconds=tz_offset)
+
+        # Finestra prossime 24 ore
+        if not (now_local <= dt_local < end_local):
+            continue
+
+        rain = item.get("rain") or {}
+        rain_mm = float(rain.get("3h", 0.0))
+
+        temp_c = float(item["main"]["temp"])
+
+        hist.append({
+            "time": dt_local,
+            "precip_mm": rain_mm,
+            "temp_c": temp_c,
+        })
+
+    hist.sort(key=lambda x: x["time"])
+    return hist
+
 def get_today_precip_histogram(key, town_code):
     """
     Usa /data/2.5/forecast per ottenere le precipitazioni previste
