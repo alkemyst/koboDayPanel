@@ -4,7 +4,7 @@ import os
 
 from versetto import get_versetto_del_giorno
 from weather import get_meteo, get_next24h_precip_and_temp
-from calendar_events import get_today_events
+from calendar_events import get_day_events
 
 def main():
     # --- API key OpenWeather ---
@@ -52,7 +52,7 @@ def main():
             print(f"  {tlabel}  {mm:4.1f} mm  {bar}   {temp:4.1f} °C")
     
     # --- Calendario ---
-    events = get_today_events()
+    events = get_day_events()
     print("📅 Appuntamenti di oggi:")
 
     if not events:

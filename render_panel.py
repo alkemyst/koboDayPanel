@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from versetto import get_versetto_del_giorno
 from weather import get_meteo, get_next24h_precip_and_temp
-from calendar_events import get_today_events
+from calendar_events import get_day_events
 
 # Kobo Aura H2O resolution (portrait)
 WIDTH, HEIGHT = 1080, 1430
@@ -68,7 +68,7 @@ def render_panel(output_path: str):
     verse, ref = get_versetto_del_giorno()
     meteo = get_meteo(ow_api_key, ow_api_town_code)
     hist24 = get_next24h_precip_and_temp(ow_api_key, ow_api_town_code)
-    events = get_today_events()
+    events = get_day_events()
 
     # --- Canvas ---
     img = Image.new("L", (WIDTH, HEIGHT), 255)
@@ -155,7 +155,7 @@ def render_panel(output_path: str):
         draw.text((margin, hist_top), "Nessuna previsione disponibile.", font=font_reg, fill=0)
         y = hist_top + 60
 
-    # --- 5) Events ---
+    # --- 5) Today's Events ---
     y += 10
     draw.text((margin, y), "Oggi:", font=font_big, fill=0)
     y += 44
@@ -165,7 +165,7 @@ def render_panel(output_path: str):
     else:
         for ev in events:
             if ev["all_day"]:
-                text = f"[TUTTO IL GIORNO] {ev['summary']}"
+                text = f"{ev['summary']}"
             else:
                 start = ev["start"].strftime("%H:%M")
                 end = ev["end"].strftime("%H:%M") if ev["end"] else ""
@@ -175,6 +175,29 @@ def render_panel(output_path: str):
             y += 28
             if y > HEIGHT - 40:
                 break
+
+    # --- 6) Tomorrow's Events ---
+    y += 20
+    draw.text((margin, y), "Domani:", font=font_big, fill=0)
+    y += 44
+
+    tomorrow_events = get_day_events(offset_days=1)
+    if not tomorrow_events:
+        draw.text((margin, y), "Nessun evento di domani.", font=font_small, fill=0)
+    else:
+        for ev in tomorrow_events:
+            if ev["all_day"]:
+                text = f"{ev['summary']}"
+            else:
+                start = ev["start"].strftime("%H:%M")
+                end = ev["end"].strftime("%H:%M") if ev["end"] else ""
+                text = f"{start}-{end} {ev['summary']}"
+
+            draw.text((margin, y), text, font=font_small, fill=0)
+            y += 28
+            if y > HEIGHT - 40:
+                break
+              
 
     img.save(output_path, "PNG")
 

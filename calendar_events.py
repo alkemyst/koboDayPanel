@@ -1,12 +1,12 @@
 import os
 import requests
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from zoneinfo import ZoneInfo
 from ics import Calendar
 
 TZ = ZoneInfo("Europe/Zurich")
 
-def get_today_events():
+def get_day_events(offset_days: int = 0):
     """
     Ritorna gli eventi di oggi dal feed ICS.
     Usa la libreria ics (la migliore per parsing iCalendar).
@@ -21,7 +21,7 @@ def get_today_events():
 
     cal = Calendar(resp.text)
 
-    today = datetime.now(TZ).date()
+    day = datetime.now(TZ).date() + timedelta(days=offset_days)
 
     all_day_events = []
     timed_events = []
@@ -40,7 +40,7 @@ def get_today_events():
 
         if event.all_day:
             # Evento all-day
-            if start.date() == today:
+            if start.date() == day:
                 all_day_events.append({
                     "summary": summary,
                     "all_day": True,
@@ -52,7 +52,7 @@ def get_today_events():
             start_date = start.date()
 
             # Evento che comincia o continua oggi
-            if start_date == today or (end is not None and start_date <= today <= end.date()):
+            if start_date == day or (end is not None and start_date <= day <= end.date()):
                 timed_events.append({
                     "summary": summary,
                     "all_day": False,
