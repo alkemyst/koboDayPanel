@@ -1,4 +1,4 @@
-# Kobo KOReader Main Page
+# Kobo daily panel
 
 A customizable home panel configuration for KOReader on Kobo e-readers.
 
