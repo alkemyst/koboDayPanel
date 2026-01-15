@@ -16,6 +16,7 @@ cd /mnt/onboard/.adds/koreader/settings/SSH/dropbear_ed25519_host_key
 cat >> authorized_keys
 ```
 then paste your public key.
+
 3. Done!
 
 I will need a bit of work to make it customizable to different addresses and directories.
