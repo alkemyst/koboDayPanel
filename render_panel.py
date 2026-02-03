@@ -75,6 +75,7 @@ def render_panel(output_path: str):
     draw = ImageDraw.Draw(img)
 
     # bigger fonts
+    font_huge = _load_font(60)
     font_big = _load_font(44)
     font_reg = _load_font(32)
     font_small = _load_font(26)
@@ -82,19 +83,68 @@ def render_panel(output_path: str):
     margin = 40
     y = margin
 
-    # --- 1) Verse reference ---
-    draw.text((margin, y), ref, font=font_big, fill=0)
-    y += 52
+    # --- 0) Date & Time (big header) ---
+    now = datetime.now()
+    date_str = now.strftime("%d.%m.%Y")
+    time_str = now.strftime("%H:%M")
 
-    # --- 2) Verse text ---
+    font_date = _load_font(90)
+    font_time = _load_font(90)
+
+    # Date (left)
+    draw.text((margin, y), date_str, font=font_date, fill=0)
+
+    # Time (right, very large)
+    bbox_time = draw.textbbox((0, 0), time_str, font=font_time)
+    time_width = bbox_time[2] - bbox_time[0]
+
+    # Time (right, very large)
+    bbox_time = draw.textbbox((0, 0), time_str, font=font_time)
+    time_width = bbox_time[2] - bbox_time[0]
+
+    time_x = WIDTH - margin - time_width
+    time_y = y - 10
+
+    draw.text(
+        (time_x, time_y),
+        time_str,
+        font=font_time,
+        fill=0
+    )
+
+    # write coordinates to file
+    with open("time_position.txt", "w") as f:
+        f.write(f"x={time_x}, y={time_y}\n")
+
+
+    # Move Y below the tallest element
+    header_height = max(font_date.size, font_time.size)
+    y += header_height + 40
+
+    # --- 1) Verse text (BIG) ---
     max_text_width = WIDTH - 2 * margin
-    verse_lines = _wrap_text(draw, verse, font_reg, max_text_width)
+    verse_lines = _wrap_text(draw, verse, font_big, max_text_width)
+
+    line_height = font_big.size + 12
 
     for line in verse_lines:
-        draw.text((margin, y), line, font=font_reg, fill=0)
-        y += 36
+        draw.text((margin, y), line, font=font_big, fill=0)
+        y += line_height
 
-    y += 24  # spacer
+    y += 10  # spacing before reference
+
+    # --- 2) Verse reference (right aligned) ---
+    bbox = draw.textbbox((0, 0), ref, font=font_reg)
+    ref_width = bbox[2] - bbox[0]
+
+    draw.text(
+        (WIDTH - margin - ref_width, y),
+        ref,
+        font=font_reg,
+        fill=0
+    )
+
+    y += font_reg.size + 40
 
     # --- 3) Current weather ---
     icon = meteo["icon_char"]
@@ -103,10 +153,6 @@ def render_panel(output_path: str):
 
     weather_line = f"{icon}  {temp:.1f}°C  {desc}"
     draw.text((margin, y), weather_line, font=font_reg, fill=0)
-
-    # Date/time (small, top-right)
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-    draw.text((WIDTH - margin - 280, y), now_str, font=font_small, fill=0)
 
     y += 52
 
