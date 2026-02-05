@@ -71,7 +71,7 @@ def render_panel(output_path: str):
     events = get_day_events()
 
     # --- Canvas ---
-    img = Image.new("L", (WIDTH, HEIGHT), 255)
+    img = Image.new("RGBA", (WIDTH, HEIGHT), (255, 255, 255, 255)) 
     draw = ImageDraw.Draw(img)
 
     # bigger fonts
@@ -92,7 +92,7 @@ def render_panel(output_path: str):
     font_date = load_font(90)
 
     # Date (left)
-    draw.text((margin, y), date_str, font=font_date, fill=0)
+    draw.text((margin, y), date_str, font=font_date, fill=(0,0,0,255))
 
     # Clock (right)
     time_x, time_y, tw, th = draw_clock(
@@ -113,7 +113,7 @@ def render_panel(output_path: str):
     line_height = font_big.size + 12
 
     for line in verse_lines:
-        draw.text((margin, y), line, font=font_big, fill=0)
+        draw.text((margin, y), line, font=font_big, fill=(0,0,0,255))
         y += line_height
 
     y += 10  # spacing before reference
@@ -126,7 +126,7 @@ def render_panel(output_path: str):
         (WIDTH - margin - ref_width, y),
         ref,
         font=font_reg,
-        fill=0
+        fill=(0,0,0,255)
     )
 
     y += font_reg.size + 40
@@ -138,7 +138,7 @@ def render_panel(output_path: str):
     humi = meteo["humidity"]
 
     weather_line = f"{icon} {temp:.1f}°C {humi}% {desc}"
-    draw.text((margin, y), weather_line, font=font_bigger, fill=0)
+    draw.text((margin, y), weather_line, font=font_bigger, fill=(0,0,0,255))
 
     y += 52
 
@@ -150,7 +150,7 @@ def render_panel(output_path: str):
     right = WIDTH - margin
 
     # axis
-    draw.line((left, hist_bottom, right, hist_bottom), fill=0)
+    draw.line((left, hist_bottom, right, hist_bottom), fill=(0,0,0,255))
 
     if hist24:
         max_precip = max(e["precip_mm"] for e in hist24) or 1.0
@@ -171,17 +171,17 @@ def render_panel(output_path: str):
                 x1 = int(x_center + col_w * 0.3)
                 y0 = hist_bottom - h
                 y1 = hist_bottom
-                draw.rectangle((x0, y0, x1, y1), fill=204)
+                draw.rectangle((x0, y0, x1, y1), fill=(204,204,204,255))
 
             label_y = hist_bottom + 6
             # time label
-            draw.text((x_center - 25, label_y), tlabel, font=font_small, fill=0)
+            draw.text((x_center - 25, label_y), tlabel, font=font_small, fill=(0,0,0,255))
             # temperature label just below
-            draw.text((x_center - 30, label_y + 26), f"{int(round(tC))}°", font=font_reg, fill=0)
+            draw.text((x_center - 30, label_y + 26), f"{int(round(tC))}°", font=font_reg, fill=(0,0,0,255))
 
         y = hist_bottom + 60
     else:
-        draw.text((margin, hist_top), "Nessuna previsione disponibile.", font=font_reg, fill=0)
+        draw.text((margin, hist_top), "Nessuna previsione disponibile.", font=font_reg, fill=(0,0,0,255))
         y = hist_top + 60
 
     # --- 5) Events in two columns (Today / Tomorrow) ---
@@ -198,8 +198,8 @@ def render_panel(output_path: str):
     event_font = font_reg 
 
     # Titles
-    draw.text((left_x, y), "Oggi", font=title_font, fill=0)
-    draw.text((right_x, y), "Domani", font=title_font, fill=0)
+    draw.text((left_x, y), "Oggi", font=title_font, fill=(0,0,0,255))
+    draw.text((right_x, y), "Domani", font=title_font, fill=(0,0,0,255))
 
     y_titles_bottom = y + title_font.size + 20
 
@@ -211,7 +211,7 @@ def render_panel(output_path: str):
 
     # ---- TODAY COLUMN ----
     if not events:
-        draw.text((left_x, y_left), "Nessun evento", font=event_font, fill=0)
+        draw.text((left_x, y_left), "Nessun evento", font=event_font, fill=(0,0,0,255))
     else:
         for ev in events:
             if ev["all_day"]:
@@ -224,7 +224,7 @@ def render_panel(output_path: str):
             lines = _wrap_text(draw, text, event_font, col_width)
 
             for line in lines:
-                draw.text((left_x, y_left), line, font=event_font, fill=0)
+                draw.text((left_x, y_left), line, font=event_font, fill=(0,0,0,255))
                 y_left += event_font.size + 8
 
             y_left += 10  # spacing between events
@@ -234,7 +234,7 @@ def render_panel(output_path: str):
 
     # ---- TOMORROW COLUMN ----
     if not tomorrow_events:
-        draw.text((right_x, y_right), "Nessun evento", font=event_font, fill=0)
+        draw.text((right_x, y_right), "Nessun evento", font=event_font, fill=(0,0,0,255))
     else:
         for ev in tomorrow_events:
             if ev["all_day"]:
@@ -247,7 +247,7 @@ def render_panel(output_path: str):
             lines = _wrap_text(draw, text, event_font, col_width)
 
             for line in lines:
-                draw.text((right_x, y_right), line, font=event_font, fill=0)
+                draw.text((right_x, y_right), line, font=event_font, fill=(0,0,0,255))
                 y_right += event_font.size + 8
 
             y_right += 10

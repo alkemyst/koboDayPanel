@@ -26,7 +26,7 @@ def _load_font(size: int):
 
 
 def render_clock_overlay(output_path: str):
-    img = Image.new("L", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    img = Image.new("RGBA", (WIDTH, HEIGHT), (0,0,0,0))
     draw = ImageDraw.Draw(img)
 
     draw_clock(
