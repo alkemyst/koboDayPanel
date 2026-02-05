@@ -182,7 +182,7 @@ def render_panel(output_path: str):
                 x1 = int(x_center + col_w * 0.3)
                 y0 = hist_bottom - h
                 y1 = hist_bottom
-                draw.rectangle((x0, y0, x1, y1), fill=0)
+                draw.rectangle((x0, y0, x1, y1), fill=204)
 
             label_y = hist_bottom + 6
             # time label
