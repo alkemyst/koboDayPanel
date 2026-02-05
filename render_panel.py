@@ -76,8 +76,9 @@ def render_panel(output_path: str):
 
     # bigger fonts
     font_huge = _load_font(60)
+    font_bigger = _load_font(56)
     font_big = _load_font(44)
-    font_reg = _load_font(32)
+    font_reg = _load_font(38)
     font_small = _load_font(26)
 
     margin = 40
@@ -152,7 +153,7 @@ def render_panel(output_path: str):
     desc = meteo["description"]
 
     weather_line = f"{icon}  {temp:.1f}°C  {desc}"
-    draw.text((margin, y), weather_line, font=font_reg, fill=0)
+    draw.text((margin, y), weather_line, font=font_bigger, fill=0)
 
     y += 52
 
@@ -162,9 +163,6 @@ def render_panel(output_path: str):
     hist_bottom = hist_top + hist_height
     left = margin
     right = WIDTH - margin
-
-    draw.text((margin, y), "Prossime 24 ore:", font=font_reg, fill=0)
-    y += 40
 
     # axis
     draw.line((left, hist_bottom, right, hist_bottom), fill=0)
@@ -201,13 +199,34 @@ def render_panel(output_path: str):
         draw.text((margin, hist_top), "Nessuna previsione disponibile.", font=font_reg, fill=0)
         y = hist_top + 60
 
-    # --- 5) Today's Events ---
-    y += 10
-    draw.text((margin, y), "Oggi:", font=font_big, fill=0)
-    y += 44
+    # --- 5) Events in two columns (Today / Tomorrow) ---
 
+    y += 20
+
+    col_gap = 40
+    col_width = (WIDTH - 2 * margin - col_gap) // 2
+
+    left_x = margin
+    right_x = margin + col_width + col_gap
+
+    title_font = font_bigger
+    event_font = font_reg 
+
+    # Titles
+    draw.text((left_x, y), "Oggi", font=title_font, fill=0)
+    draw.text((right_x, y), "Domani", font=title_font, fill=0)
+
+    y_titles_bottom = y + title_font.size + 20
+
+    # Fetch tomorrow events
+    tomorrow_events = get_day_events(offset_days=1)
+
+    y_left = y_titles_bottom
+    y_right = y_titles_bottom
+
+    # ---- TODAY COLUMN ----
     if not events:
-        draw.text((margin, y), "Nessun evento di oggi.", font=font_small, fill=0)
+        draw.text((left_x, y_left), "Nessun evento", font=event_font, fill=0)
     else:
         for ev in events:
             if ev["all_day"]:
@@ -217,19 +236,20 @@ def render_panel(output_path: str):
                 end = ev["end"].strftime("%H:%M") if ev["end"] else ""
                 text = f"{start}-{end} {ev['summary']}"
 
-            draw.text((margin, y), text, font=font_small, fill=0)
-            y += 28
-            if y > HEIGHT - 40:
+            lines = _wrap_text(draw, text, event_font, col_width)
+
+            for line in lines:
+                draw.text((left_x, y_left), line, font=event_font, fill=0)
+                y_left += event_font.size + 8
+
+            y_left += 10  # spacing between events
+
+            if y_left > HEIGHT - 40:
                 break
 
-    # --- 6) Tomorrow's Events ---
-    y += 20
-    draw.text((margin, y), "Domani:", font=font_big, fill=0)
-    y += 44
-
-    tomorrow_events = get_day_events(offset_days=1)
+    # ---- TOMORROW COLUMN ----
     if not tomorrow_events:
-        draw.text((margin, y), "Nessun evento di domani.", font=font_small, fill=0)
+        draw.text((right_x, y_right), "Nessun evento", font=event_font, fill=0)
     else:
         for ev in tomorrow_events:
             if ev["all_day"]:
@@ -239,11 +259,17 @@ def render_panel(output_path: str):
                 end = ev["end"].strftime("%H:%M") if ev["end"] else ""
                 text = f"{start}-{end} {ev['summary']}"
 
-            draw.text((margin, y), text, font=font_small, fill=0)
-            y += 28
-            if y > HEIGHT - 40:
+            lines = _wrap_text(draw, text, event_font, col_width)
+
+            for line in lines:
+                draw.text((right_x, y_right), line, font=event_font, fill=0)
+                y_right += event_font.size + 8
+
+            y_right += 10
+
+            if y_right > HEIGHT - 40:
                 break
-              
+
 
     img.save(output_path, "PNG")
 
