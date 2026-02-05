@@ -8,10 +8,10 @@ from PIL import Image, ImageDraw, ImageFont
 from versetto import get_versetto_del_giorno
 from weather import get_meteo, get_next24h_precip_and_temp
 from calendar_events import get_day_events
+from draw_clock import draw_clock, load_font
 
 # Kobo Aura H2O resolution (portrait)
 WIDTH, HEIGHT = 1080, 1430
-
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont:
     """
@@ -89,33 +89,21 @@ def render_panel(output_path: str):
     date_str = now.strftime("%d.%m.%Y")
     time_str = now.strftime("%H:%M")
 
-    font_date = _load_font(90)
-    font_time = _load_font(90)
+    font_date = load_font(90)
 
     # Date (left)
     draw.text((margin, y), date_str, font=font_date, fill=0)
 
-    # Time (right, very large)
-    bbox_time = draw.textbbox((0, 0), time_str, font=font_time)
-    time_width = bbox_time[2] - bbox_time[0]
-
-    time_x = WIDTH - margin - time_width
-    time_y = y
-
-    draw.text(
-        (time_x, time_y),
-        time_str,
-        font=font_time,
-        fill=0
+    # Clock (right)
+    time_x, time_y, tw, th = draw_clock(
+      draw,
+      width=WIDTH,
+      margin=margin,
+      y_start=y,
+      font_size=90
     )
 
-    # write coordinates to file
-    with open("time_position.txt", "w") as f:
-        f.write(f"x={time_x}, y={time_y}\n")
-
-
-    # Move Y below the tallest element
-    header_height = max(font_date.size, font_time.size)
+    header_height = max(font_date.size, th)
     y += header_height + 40
 
     # --- 1) Verse text (BIG) ---
