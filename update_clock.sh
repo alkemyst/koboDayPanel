@@ -1,6 +1,7 @@
 #!/bin/bash
 
-cd ~/Personale/DIY/homePanel/kobo_koreader/mainPage
+myDir=$(realpath `dirname $0`)
+cd "$myDir"
 
 # Genera overlay trasparente con patch bianca + ora
 python render_clock_overlay.py

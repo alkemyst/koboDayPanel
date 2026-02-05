@@ -99,12 +99,8 @@ def render_panel(output_path: str):
     bbox_time = draw.textbbox((0, 0), time_str, font=font_time)
     time_width = bbox_time[2] - bbox_time[0]
 
-    # Time (right, very large)
-    bbox_time = draw.textbbox((0, 0), time_str, font=font_time)
-    time_width = bbox_time[2] - bbox_time[0]
-
     time_x = WIDTH - margin - time_width
-    time_y = y - 10
+    time_y = y
 
     draw.text(
         (time_x, time_y),

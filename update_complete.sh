@@ -1,10 +1,12 @@
 #!/bin/bash
-cd ~/Personale/DIY/homePanel/kobo_koreader/mainPage
+
+myDir=$(realpath `dirname $0`)
+cd "$myDir"
 
 ssh -p2222 root@kobomersi.cern.ch "killall koreader.sh 2> /dev/null ; killall reader.lua 2> /dev/null"
 
 source setup.sh
-python render_panel.py
+./render_panel.py
 [ -f panel.png ] && {
   convert panel.png -resize 1088x1440\! -rotate 0 -colorspace Gray -depth 8 gray:dashboard.raw
   scp -P2222 dashboard.raw root@kobomersi.cern.ch:/tmp/
