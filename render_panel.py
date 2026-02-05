@@ -147,41 +147,90 @@ def render_panel(output_path: str):
     hist_height = 240  # a bit taller
     hist_bottom = hist_top + hist_height
     left = margin
-    right = WIDTH - margin
+    right = WIDTH - margin - 60
 
     # axis
     draw.line((left, hist_bottom, right, hist_bottom), fill=(0,0,0,255))
 
     if hist24:
-        max_precip = max(e["precip_mm"] for e in hist24) or 1.0
+    
+        MAX_MM_3H = 20.0
         n = len(hist24)
         col_w = (right - left) / max(n, 1)
-
+    
+        # --- Draw bars ---
         for i, entry in enumerate(hist24):
-            tlabel = entry["time"].strftime("%H:%M")
-            mm = entry["precip_mm"]
-            tC = entry["temp_c"]
-
+    
+            mm_3h = entry["precip_mm"]
+            mm_clipped = min(mm_3h, MAX_MM_3H)
+    
             x_center = left + (i + 0.5) * col_w
-
-            # bar height
-            if mm > 0:
-                h = int((mm / max_precip) * (hist_height - 40))
+    
+            if mm_clipped > 0:
+                h = int((mm_clipped / MAX_MM_3H) * (hist_height - 40))
+    
                 x0 = int(x_center - col_w * 0.3)
                 x1 = int(x_center + col_w * 0.3)
                 y0 = hist_bottom - h
                 y1 = hist_bottom
-                draw.rectangle((x0, y0, x1, y1), fill=(204,204,204,255))
-
-            label_y = hist_bottom + 6
-            # time label
-            draw.text((x_center - 25, label_y), tlabel, font=font_small, fill=(0,0,0,255))
-            # temperature label just below
-            draw.text((x_center - 30, label_y + 26), f"{int(round(tC))}°", font=font_reg, fill=(0,0,0,255))
-
-        y = hist_bottom + 60
+    
+                draw.rectangle(
+                    (x0, y0, x1, y1),
+                    fill=(180, 180, 180, 255)
+                )
+    
+        # --- Labels under chart ---
+        row_time_y = hist_bottom + 8
+        row_temp_y = row_time_y + font_reg.size + 6
+        row_rain_y = row_temp_y + font_reg.size + 6
+    
+        for i, entry in enumerate(hist24):
+    
+            x_center = left + (i + 0.5) * col_w
+    
+            # --- TIME ---
+            time_label = entry["time"].strftime("%H")
+            bbox = draw.textbbox((0, 0), time_label, font=font_reg)
+            draw.text(
+                (x_center - (bbox[2] - bbox[0]) // 2, row_time_y),
+                time_label,
+                font=font_reg,
+                fill=(0, 0, 0, 255)
+            )
+    
+            # --- TEMP ---
+            temp_label = f"{int(round(entry['temp_c']))}"
+            bbox = draw.textbbox((0, 0), temp_label, font=font_reg)
+            draw.text(
+                (x_center - (bbox[2] - bbox[0]) // 2, row_temp_y),
+                temp_label,
+                font=font_reg,
+                fill=(0, 0, 0, 255)
+            )
+    
+            # --- RAIN mm/h ---
+            mm_h = entry["precip_mm"] / 3.0
+            rain_label = f"{mm_h:.1f}"
+            bbox = draw.textbbox((0, 0), rain_label, font=font_reg)
+            draw.text(
+                (x_center - (bbox[2] - bbox[0]) // 2, row_rain_y),
+                rain_label,
+                font=font_reg,
+                fill=(0, 0, 0, 255)
+            )
+    
+        # --- Units column on the right ---
+        units_x = right + 10
+    
+        draw.text((units_x, row_time_y), "ora", font=font_small, fill=(0,0,0,255))
+        draw.text((units_x, row_temp_y), "°C", font=font_small, fill=(0,0,0,255))
+        draw.text((units_x, row_rain_y), "mm/h", font=font_small, fill=(0,0,0,255))
+    
+        # Move y below everything
+        y = row_rain_y + font_small.size + 40
+    
     else:
-        draw.text((margin, hist_top), "Nessuna previsione disponibile.", font=font_reg, fill=(0,0,0,255))
+        draw.text((margin, hist_top), "Nessuna previsione disponibile.", font=font_big, fill=(0,0,0,255))
         y = hist_top + 60
 
     # --- 5) Events in two columns (Today / Tomorrow) ---
