@@ -10,11 +10,11 @@ source setup.sh
 [ -f panel.png ] && {
 
   # Copia sul Kobo
-  scp -P2222 panel.png root@kobomersi.cern.ch:/tmp/
+  scp -q -P2222 panel.png root@kobomersi.cern.ch:/tmp/
 
   # Un bel nero per antialias e poi l'immagine che ho creato
   ssh -p2222 root@kobomersi.cern.ch \
-    "dd if=/dev/zero of=/dev/fb0 bs=1M count=4 && " \
+    "dd if=/dev/zero of=/dev/fb0 bs=1M count=4 2>/dev/null && " \
     "/mnt/onboard/.adds/koreader/fbink -q -s && " \
     "usleep 100000 && " \
     "fbink -q -i /tmp/panel.png"
