@@ -147,8 +147,9 @@ def render_panel(output_path: str):
     icon = meteo["icon_char"]
     temp = meteo["temperature"]
     desc = meteo["description"]
+    humi = meteo["humidity"]
 
-    weather_line = f"{icon}  {temp:.1f}°C  {desc}"
+    weather_line = f"{icon} {temp:.1f}°C {humi}% {desc}"
     draw.text((margin, y), weather_line, font=font_bigger, fill=0)
 
     y += 52
@@ -188,7 +189,7 @@ def render_panel(output_path: str):
             # time label
             draw.text((x_center - 25, label_y), tlabel, font=font_small, fill=0)
             # temperature label just below
-            draw.text((x_center - 30, label_y + 26), f"{int(round(tC))}°", font=font_small, fill=0)
+            draw.text((x_center - 30, label_y + 26), f"{int(round(tC))}°", font=font_reg, fill=0)
 
         y = hist_bottom + 60
     else:
@@ -197,7 +198,7 @@ def render_panel(output_path: str):
 
     # --- 5) Events in two columns (Today / Tomorrow) ---
 
-    y += 20
+    y += 40
 
     col_gap = 40
     col_width = (WIDTH - 2 * margin - col_gap) // 2
