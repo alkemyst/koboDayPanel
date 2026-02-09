@@ -3,8 +3,6 @@
 myDir=$(realpath `dirname $0`)
 cd "$myDir"
 
-ssh -p2222 root@kobomersi.cern.ch "killall koreader.sh 2> /dev/null ; killall reader.lua 2> /dev/null"
-
 source setup.sh
 ./render_panel.py
 [ -f panel.png ] && {
