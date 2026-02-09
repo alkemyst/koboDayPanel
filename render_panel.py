@@ -199,9 +199,9 @@ def render_panel(output_path: str):
                 )
     
         # --- Labels under chart ---
-        row_time_y = hist_bottom + 8
-        row_temp_y = row_time_y + font_reg.size + 6
-        row_rain_y = row_temp_y + font_reg.size + 6
+        row_rain_y = hist_bottom + 8
+        row_temp_y = row_rain_y + font_reg.size + 6
+        row_time_y = row_temp_y + font_reg.size + 6
     
         for i, entry in enumerate(hist24):
     
@@ -246,7 +246,7 @@ def render_panel(output_path: str):
         draw.text((units_x, row_rain_y), "mm/h", font=font_small, fill=(0,0,0,255))
     
         # Move y below everything
-        y = row_rain_y + font_small.size + 40
+        y = row_time_y + font_small.size + 40
     
     else:
         draw.text((margin, hist_top), "Nessuna previsione disponibile.", font=font_big, fill=(0,0,0,255))

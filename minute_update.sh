@@ -5,7 +5,7 @@ cd "$myDir"
 
 minutes=`date +%M`
 if [ "$minutes" == "00" ] ; then
-  ./update_complete.sh
+  ./update_all.sh
 else
   ./update_clock.sh
 fi
