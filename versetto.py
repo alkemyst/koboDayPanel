@@ -3,7 +3,7 @@ import requests
 
 URL = "https://dailyverses.net/get/verse.js?language=cei"
 
-def get_versetto_del_giorno():
+def get_versetto_del_giorno_daily_verses():
     resp = requests.get(URL)
     resp.raise_for_status()
 
@@ -27,3 +27,10 @@ def get_versetto_del_giorno():
     riferimento = reference_match.group(1).strip()
 
     return versetto, riferimento
+
+def get_versetto_del_giorno(source = "daily_verses"):
+    if source == "daily_verses":
+        return get_versetto_del_giorno_daily_verses()
+    else:
+        raise ValueError(f"Source '{source}' non supportato")
+
