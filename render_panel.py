@@ -34,23 +34,25 @@ def _load_font(size: int) -> ImageFont.FreeTypeFont:
 def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int):
     """
     Simple word-wrap using draw.textbbox (Pillow 10+).
+    Supports explicit newlines (\n).
     """
-    words = text.split()
     lines = []
-    line = ""
+    for paragraph in text.split('\n'):
+        words = paragraph.split()
+        line = ""
 
-    for word in words:
-        test = (line + " " + word).strip()
-        bbox = draw.textbbox((0, 0), test, font=font)
-        w = bbox[2] - bbox[0]
-        if w > max_width and line:
+        for word in words:
+            test = (line + " " + word).strip()
+            bbox = draw.textbbox((0, 0), test, font=font)
+            w = bbox[2] - bbox[0]
+            if w > max_width and line:
+                lines.append(line)
+                line = word
+            else:
+                line = test
+
+        if line:
             lines.append(line)
-            line = word
-        else:
-            line = test
-
-    if line:
-        lines.append(line)
 
     return lines
 
@@ -268,7 +270,7 @@ def render_panel(output_path: str):
             else:
                 start = ev["start"].strftime("%H:%M")
                 end = ev["end"].strftime("%H:%M") if ev["end"] else ""
-                text = f"{start}-{end} {ev['summary']}"
+                text = f"{start}–{end} {ev['summary']}"
 
             lines = _wrap_text(draw, text, event_font, col_width)
 
@@ -291,7 +293,7 @@ def render_panel(output_path: str):
             else:
                 start = ev["start"].strftime("%H:%M")
                 end = ev["end"].strftime("%H:%M") if ev["end"] else ""
-                text = f"{start}-{end} {ev['summary']}"
+                text = f"{start}–{end} {ev['summary']}"
 
             lines = _wrap_text(draw, text, event_font, col_width)
 
