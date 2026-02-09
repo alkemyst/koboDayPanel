@@ -20,7 +20,7 @@ def load_font(size: int):
 def draw_clock(draw, width, margin,
                y_start=40,
                font_size=90,
-               fill=(0,0,0,0),
+               fill=(0,0,0,255),
                with_patch=False,
                patch_padding=20):
     """
