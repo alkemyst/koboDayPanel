@@ -29,11 +29,11 @@ def get_versetto_del_giorno_daily_verses():
     testo = verso_match.group(1).strip()
     riferimento = reference_match.group(1).strip()
 
-    return versetto, riferimento, testo
+    return "", "", versetto, riferimento, testo
 
 def get_versetto_del_giorno_laparola():
     gospel = get_gospel_of_the_day()
-    return gospel.quote, gospel.verses, gospel.text
+    return gospel.page_date, gospel.saints, gospel.quote, gospel.verses, gospel.text
 
 def get_versetto_del_giorno(source = "laparola.net"):
     if source == "daily_verses":

@@ -21,6 +21,8 @@ class GospelData:
     date: str
     url: str
     fetched_at: str
+    page_date: str | None
+    saints: str
     quote: str
     verses: str
     text: str
@@ -37,6 +39,84 @@ def _cache_path(day_iso: str, cache_dir: str) -> str:
 def _normalize_spaces(s: str) -> str:
     return " ".join((s or "").split()).strip()
 
+
+import re
+
+
+def parse_page_date(soup: BeautifulSoup) -> str | None:
+    """
+    Cerca una data nel formato tipo:
+    'Lunedì 10 febbraio 2026'
+    e la converte in YYYY-MM-DD.
+    Se non trovata ritorna None.
+    """
+
+    text = soup.get_text(" ", strip=True)
+
+    m = re.search(
+        r"\b(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4})",
+        text,
+        flags=re.IGNORECASE,
+    )
+
+    if not m:
+        return None
+
+    day = int(m.group(1))
+    month_name = m.group(2).lower()
+    year = int(m.group(3))
+
+    months = {
+        "gennaio": 1,
+        "febbraio": 2,
+        "marzo": 3,
+        "aprile": 4,
+        "maggio": 5,
+        "giugno": 6,
+        "luglio": 7,
+        "agosto": 8,
+        "settembre": 9,
+        "ottobre": 10,
+        "novembre": 11,
+        "dicembre": 12,
+    }
+
+    month = months[month_name]
+    return f"{year:04d}-{month:02d}-{day:02d}"
+
+def parse_saints_of_the_day(soup: BeautifulSoup) -> str:
+    """
+    Estrae i santi dalla riga subito sotto la data nel blocco liturgico:
+    <p><strong>Lunedì 9 Febbraio 2026</strong><br/>S. Apollonia; ...<br/>...</p>
+    """
+    # Cerca un <strong> che contenga una data "9 Febbraio 2026"
+    date_re = re.compile(
+        r"\b\d{1,2}\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+\d{4}\b",
+        flags=re.IGNORECASE,
+    )
+
+    for strong in soup.find_all("strong"):
+        st = _normalize_spaces(strong.get_text(" ", strip=True))
+        if date_re.search(st):
+            p = strong.find_parent("p")
+            if not p:
+                continue
+
+            # Spezza il <p> sulle righe (br) in modo affidabile
+            lines = [
+                _normalize_spaces(x)
+                for x in p.get_text("\n", strip=True).split("\n")
+                if _normalize_spaces(x)
+            ]
+
+            # lines[0] = data; lines[1] = santi
+            if len(lines) >= 2:
+                saints = lines[1].strip()
+                # evita di prendere roba tipo "5.a del Tempo Ordinario"
+                if saints and not re.search(r"tempo ordinario|quaresima|avvento|natale|pasqua", saints, re.IGNORECASE):
+                    return saints
+
+    return ""
 
 def fetch_page_html(url: str = URL, timeout: int = 20) -> str:
     headers = {
@@ -101,8 +181,11 @@ def standardize_gospel_ref(verses_line: str) -> str:
     return f"{book} {ref}".strip()
 
 
-def parse_gospel_from_html(html: str) -> tuple[str, str, str]:
+def parse_gospel_from_html(html: str):
     soup = BeautifulSoup(html, "html.parser")
+
+    page_date = parse_page_date(soup)
+    saints = parse_saints_of_the_day(soup)
 
     vangelo_strong = _find_strong_tag(soup, "VANGELO")
     if not vangelo_strong:
@@ -136,7 +219,7 @@ def parse_gospel_from_html(html: str) -> tuple[str, str, str]:
         raise ValueError("Riga '+ Dal Vangelo ...' non trovata.")
 
     # ---- FULL TEXT ----
-    paragraphs: list[str] = []
+    paragraphs = []
     p = _next_p_after(dal_vangelo_strong)
 
     while p:
@@ -152,14 +235,21 @@ def parse_gospel_from_html(html: str) -> tuple[str, str, str]:
             if strong_text == "omelia":
                 break
 
-        if txt and txt != quote and txt != verses:
-            paragraphs.append(txt.strip())
+        if txt:
+            paragraphs.append(txt)
 
         p = p.find_next("p")
 
     full_text = "\n\n".join(paragraphs).strip()
 
-    return quote.strip(), verses.strip(), full_text.strip()
+    # ✅ ORA ritorna 5 valori
+    return (
+        page_date,
+        saints.strip(),
+        quote.strip(),
+        verses.strip(),
+        full_text.strip(),
+    )
 
 
 def get_gospel_of_the_day(
@@ -169,28 +259,36 @@ def get_gospel_of_the_day(
     force_refresh: bool = False,
 ) -> GospelData:
 
-    day = _today_iso(tz)
+    today = _today_iso(tz)
     os.makedirs(cache_dir, exist_ok=True)
-    path = _cache_path(day, cache_dir)
+    path = _cache_path(today, cache_dir)
 
+    # ---- Cache read ----
     if not force_refresh and os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
         return GospelData(**data)
 
+    # ---- Fetch ----
     html = fetch_page_html(url=url)
-    quote, verses, text = parse_gospel_from_html(html)
+
+    page_date, saints, quote, verses, text = parse_gospel_from_html(html)
 
     result = GospelData(
-        date=day,
+        date=today,
+        page_date=page_date,
         url=url,
         fetched_at=datetime.now(tz).isoformat(timespec="seconds"),
+        saints=saints.strip(),
         quote=quote.strip(),
         verses=verses.strip(),
         text=text.strip(),
     )
 
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(asdict(result), f, ensure_ascii=False, indent=2)
+    # ---- Cache write ONLY if page matches today ----
+    if page_date == today:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(asdict(result), f, ensure_ascii=False, indent=2)
 
     return result
+

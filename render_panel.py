@@ -13,7 +13,7 @@ from draw_clock import draw_clock, load_font
 # Kobo Aura H2O resolution (portrait)
 WIDTH, HEIGHT = 1080, 1430
 
-citazione_estesa = True 
+citazione_estesa = False 
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont:
     """
@@ -69,7 +69,7 @@ def render_panel(output_path: str):
         raise RuntimeError("OPENWEATHER_API_TOWN_CODE non è impostata.")
 
     # --- Data fetch ---
-    verse, ref, text = get_versetto_del_giorno()
+    page_date, saints, verse, ref, text = get_versetto_del_giorno()
     meteo = get_meteo(ow_api_key, ow_api_town_code)
     hist24 = get_next24h_precip_and_temp(ow_api_key, ow_api_town_code)
     events = get_day_events()
@@ -108,18 +108,27 @@ def render_panel(output_path: str):
     )
 
     header_height = max(font_date.size, th)
-    y += header_height + 40
-
-    # --- 1a) Gospel verse (big) ---
+    y += header_height + 10
     max_text_width = WIDTH - 2 * margin
-    verse_lines = _wrap_text(draw, verse, font_big, max_text_width)
-    line_height = font_big.size + 12
+
+    # --- 1a) Santi ---
+    if saints!="" :
+      saints_lines = _wrap_text(draw, saints, font_small, max_text_width)
+      line_height = font_small.size + 12
+      for line in saints_lines:
+          draw.text((margin, y), line, font=font_small, fill=(0,0,0,255))
+          y += line_height
+      y+=10
+
+    # --- 1b) Gospel verse (big) ---
+    verse_lines = _wrap_text(draw, verse, font_bigger, max_text_width)
+    line_height = font_bigger.size + 12
     for line in verse_lines:
-        draw.text((margin, y), line, font=font_big, fill=(0,0,0,255))
+        draw.text((margin, y), line, font=font_bigger, fill=(0,0,0,255))
         y += line_height
     y += 10
 
-    # --- 1b) Gospel text (small) ---
+    # --- 1c) Gospel text (small) ---
     if citazione_estesa and (text!=""):
         text_lines = _wrap_text(draw, text, font_small, max_text_width)
         line_height = font_small.size + 12
