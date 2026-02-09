@@ -1,2 +1,4 @@
 recurring-ical-events
 icalendar
+requests
+beautifulsoup4
