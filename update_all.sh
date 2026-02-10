@@ -2,8 +2,8 @@
 
 myDir=$(realpath `dirname $0`)
 cd "$myDir"
-
 source setup.sh
+
 ./render_panel.py
 [ -f panel.png ] && {
 
@@ -12,10 +12,10 @@ source setup.sh
 
 
   # Copia sul Kobo
-  scp -q -P2222 panel.png root@kobomersi.cern.ch:/tmp/
+  scp -q -P$KOBO_PORT panel.png $KOBO_USER@$KOBO_HOST:/tmp/
 
   # Un bel nero per antialias e poi l'immagine che ho creato
-  ssh -p2222 root@kobomersi.cern.ch \
+  ssh -p$KOBO_PORT $KOBO_USER@$KOBO_HOST \
     "dd if=/dev/zero of=/dev/fb0 bs=1M count=4 2>/dev/null && " \
     "/mnt/onboard/.adds/koreader/fbink -q -s && " \
     "usleep 100000 && " \
@@ -25,4 +25,4 @@ source setup.sh
 rm -f panel.png
 
 # Black
-# ssh -p2222 root@kobomersi.cern.ch "dd if=/dev/zero of=/dev/fb0 bs=1M count=4 && /mnt/onboard/.adds/koreader/fbink -q -s"
+# ssh -p$KOBO_PORT $KOBO_USER@$KOBO_HOST "dd if=/dev/zero of=/dev/fb0 bs=1M count=4 && /mnt/onboard/.adds/koreader/fbink -q -s"

@@ -1,8 +1,6 @@
 #!/bin/bash
 
-KOBO_HOST="kobomersi.cern.ch"
-KOBO_PORT=2222
-KOBO_USER="root"
+source setup.sh
 
 FILE="KoboRoot.tgz"
 
@@ -28,3 +26,4 @@ ssh -p${KOBO_PORT} ${KOBO_USER}@${KOBO_HOST} "sync"
 
 echo ">>> Installazione completata."
 echo "Verifica con: ssh -p${KOBO_PORT} ${KOBO_USER}@${KOBO_HOST} 'which fbink'"
+

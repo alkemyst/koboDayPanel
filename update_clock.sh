@@ -2,6 +2,7 @@
 
 myDir=$(realpath `dirname $0`)
 cd "$myDir"
+source setup.sh
 
 # Genera overlay trasparente con patch bianca + ora
 python render_clock_overlay.py
@@ -12,10 +13,10 @@ python render_clock_overlay.py
   mv output.png clock_overlay.png
 
   # Copia sul Kobo
-  scp -q -P2222 clock_overlay.png root@kobomersi.cern.ch:/tmp/
+  scp -q -P$KOBO_PORT clock_overlay.png $KOBO_USER@$KOBO_HOST:/tmp/
 
   # Scrivi direttamente sul framebuffer (NO full clear)
-  ssh -p2222 root@kobomersi.cern.ch \
+  ssh -p$KOBO_PORT $KOBO_USER@$KOBO_HOST \
     "fbink -q -i /tmp/clock_overlay.png"
 
 }

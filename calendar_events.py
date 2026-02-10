@@ -5,7 +5,9 @@ from zoneinfo import ZoneInfo
 from icalendar import Calendar
 import recurring_ical_events
 
-TZ = ZoneInfo("Europe/Zurich")
+
+timeZone=os.getenv("TIMEZONE")
+TZ = ZoneInfo(timeZone)
 
 def get_day_events(offset_days: int = 0):
 

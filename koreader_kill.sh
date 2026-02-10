@@ -1,4 +1,5 @@
 #!/bin/bash
 
-ssh -p2222 root@kobomersi.cern.ch "killall koreader.sh 2> /dev/null ; killall reader.lua 2> /dev/null"
+source setup.sh
+ssh -p$KOBO_PORT $KOBO_USER@$KOBO_HOST "killall koreader.sh 2> /dev/null ; killall reader.lua 2> /dev/null"
 

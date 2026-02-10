@@ -12,9 +12,9 @@ import requests
 from bs4 import BeautifulSoup, Tag
 
 URL = "https://www.laparola.it/romano/liturgia-della-parola/"
-TZ = ZoneInfo("Europe/Zurich")
+timeZone=os.getenv("TIMEZONE")
+TZ = ZoneInfo(timeZone)
 CACHE_DIR = "cache"
-
 
 @dataclass
 class GospelData:
