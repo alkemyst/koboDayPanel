@@ -1,5 +1,7 @@
 #!/bin/bash
 
+myDir=$(realpath `dirname $0`)
+cd "$myDir"
 source setup.sh
 
 if [ -f "$KOBO_PIDFILE" ]; then
