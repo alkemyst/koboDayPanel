@@ -20,4 +20,6 @@ python render_clock_overlay.py
 
 }
 
+rm -f clock_overlay.png
+
 # rm -f clock_overlay.png

@@ -22,5 +22,7 @@ source setup.sh
     "fbink -q -i /tmp/panel.png"
 }
 
+rm -f panel.png
+
 # Black
 # ssh -p2222 root@kobomersi.cern.ch "dd if=/dev/zero of=/dev/fb0 bs=1M count=4 && /mnt/onboard/.adds/koreader/fbink -q -s"
