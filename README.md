@@ -16,18 +16,27 @@ cd /mnt/onboard/.adds/koreader/settings/SSH/dropbear_ed25519_host_key
 cat >> authorized_keys
 ```
 then paste your public key.
-
-3. Done!
-
-I will need a bit of work to make it customizable to different addresses and directories.
+3. install the correct version of `fbink`
+```bash
+install_fbink_system.sh
+```
+4. setup a cron job in your host system by calling `crontab -e` and adding a line similar to this
+```crontab
+* * * * * /yourInstallDirectory/minute_update.sh
+```
+5. setup python environment
+```bash
+pip install --user --break-system-packages -r requirements.txt
+```
 
 ## Usage
 
-Simply run
+For the first use, or after a power-cycle, simply run
 ```bash
-./go.sh
+./koreader_kill.sh
+./update_all.sh
 ```
-To get the panel displayed on your kobo reader
+To get the panel displayed on your kobo reader. Then you can rely on `minute_update.sh` called by the cron job to do the clock update every minute and full-panel update every hour.
 
 ## Requirements
 
