@@ -9,6 +9,7 @@ This package contains configuration and resources for setting up a personalized 
 ## Installation
 
 1. Install KOReader
+
 2. to gain the access, first start the ssh with no password, then log in with ssh -P2222 root@yourdevice
 then copy the ssh private key
 ```bash
@@ -16,15 +17,25 @@ cd /mnt/onboard/.adds/koreader/settings/SSH/dropbear_ed25519_host_key
 cat >> authorized_keys
 ```
 then paste your public key.
-3. install the correct version of `fbink`
+
+3. Create the `setup.sh` script
+```bash
+cp setup_example.sh setup.sh
+```
+
+4. Edit the `setup.sh` script to match your system
+
+5. install the correct version of `fbink`
 ```bash
 install_fbink_system.sh
 ```
-4. setup a cron job in your host system by calling `crontab -e` and adding a line similar to this
+
+6. setup a cron job in your host system by calling `crontab -e` and adding a line similar to this
 ```crontab
 * * * * * /yourInstallDirectory/minute_update.sh
 ```
-5. setup python environment
+
+7. setup python environment
 ```bash
 pip install --user --break-system-packages -r requirements.txt
 ```
