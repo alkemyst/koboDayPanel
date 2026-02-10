@@ -2,6 +2,7 @@
 
 myDir=$(realpath `dirname $0`)
 cd "$myDir"
+source setup.sh
 
 ./keepAlive.sh
 
