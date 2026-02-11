@@ -132,12 +132,12 @@ def render_panel(output_path: str):
       y+=10
 
     # --- 1b) Gospel verse (big) ---
-    verse_lines = _wrap_text(draw, verse, font_bigger, max_text_width)
-    line_height = font_bigger.size + 12
+    verse_lines = _wrap_text(draw, verse, font_big, max_text_width)
+    line_height = font_big.size + 6
     for line in verse_lines:
-        draw.text((margin, y), line, font=font_bigger, fill=(0,0,0,255))
+        draw.text((margin, y), line, font=font_big, fill=(0,0,0,255))
         y += line_height
-    y += 10
+    y += 0
 
     # --- 1c) Gospel text (small) ---
     if citazione_estesa and (text!=""):
