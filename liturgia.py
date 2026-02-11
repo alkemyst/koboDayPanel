@@ -86,37 +86,42 @@ def parse_page_date(soup: BeautifulSoup) -> str | None:
 
 def parse_saints_of_the_day(soup: BeautifulSoup) -> str:
     """
-    Estrae i santi dalla riga subito sotto la data nel blocco liturgico:
-    <p><strong>Lunedì 9 Febbraio 2026</strong><br/>S. Apollonia; ...<br/>...</p>
+    Estrae i santi prendendo il testo tra il primo e il secondo <br>
+    dopo la data.
     """
-    # Cerca un <strong> che contenga una data "9 Febbraio 2026"
+
     date_re = re.compile(
         r"\b\d{1,2}\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+\d{4}\b",
         flags=re.IGNORECASE,
     )
 
+    # trova <strong> con la data
     for strong in soup.find_all("strong"):
-        st = _normalize_spaces(strong.get_text(" ", strip=True))
-        if date_re.search(st):
+        if strong.string and date_re.search(strong.string):
+
             p = strong.find_parent("p")
             if not p:
                 continue
 
-            # Spezza il <p> sulle righe (br) in modo affidabile
-            lines = [
-                _normalize_spaces(x)
-                for x in p.get_text("\n", strip=True).split("\n")
-                if _normalize_spaces(x)
-            ]
+            br_tags = p.find_all("br")
+            if len(br_tags) < 2:
+                continue
 
-            # lines[0] = data; lines[1] = santi
-            if len(lines) >= 2:
-                saints = lines[1].strip()
-                # evita di prendere roba tipo "5.a del Tempo Ordinario"
-                if saints and not re.search(r"tempo ordinario|quaresima|avvento|natale|pasqua", saints, re.IGNORECASE):
-                    return saints
+            # testo tra primo e secondo <br>
+            text_parts = []
+            for sibling in br_tags[0].next_siblings:
+                if sibling == br_tags[1]:
+                    break
+                if isinstance(sibling, str):
+                    text_parts.append(sibling.strip())
+                else:
+                    text_parts.append(sibling.get_text(strip=True))
+
+            saints = " ".join(t for t in text_parts if t).strip()
+            return saints
 
     return ""
+
 
 def fetch_page_html(url: str = URL, timeout: int = 20) -> str:
     headers = {
