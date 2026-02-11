@@ -10,6 +10,13 @@ from weather import get_meteo, get_next24h_precip_and_temp
 from calendar_events import get_day_events
 from draw_clock import draw_clock, load_font
 
+ow_use_onecall = os.getenv("OPENWEATHER_USE_ONECALL", "0") == "1"
+if ow_use_onecall:
+    from weather3 import get_meteo, get_next24h_precip_and_temp
+else:
+    from weather import get_meteo, get_next24h_precip_and_temp
+
+
 # Kobo Aura H2O resolution (portrait)
 WIDTH, HEIGHT = 1080, 1430
 
@@ -62,16 +69,20 @@ def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int):
 def render_panel(output_path: str):
     # --- Env config ---
     ow_api_key = os.getenv("OPENWEATHER_API_KEY")
-    ow_api_town_code = os.getenv("OPENWEATHER_API_TOWN_CODE")
+    ow_api_lon = os.getenv("OPENWEATHER_API_LON")
+    ow_api_lat = os.getenv("OPENWEATHER_API_LAT")
+
     if not ow_api_key:
         raise RuntimeError("OPENWEATHER_API_KEY non è impostata.")
-    if not ow_api_town_code:
-        raise RuntimeError("OPENWEATHER_API_TOWN_CODE non è impostata.")
+    if not ow_api_lat:
+        raise RuntimeError("OPENWEATHER_API_LAT non è impostata.")
+    if not ow_api_lon:
+        raise RuntimeError("OPENWEATHER_API_LON non è impostata.")
 
     # --- Data fetch ---
     page_date, saints, verse, ref, text = get_versetto_del_giorno()
-    meteo = get_meteo(ow_api_key, ow_api_town_code)
-    hist24 = get_next24h_precip_and_temp(ow_api_key, ow_api_town_code)
+    meteo = get_meteo(ow_api_key, ow_api_lat, ow_api_lon)
+    hist24 = get_next24h_precip_and_temp(ow_api_key, ow_api_lat, ow_api_lon)
     events = get_day_events()
 
     # --- Canvas ---
@@ -163,7 +174,7 @@ def render_panel(output_path: str):
 
     # --- 4) Precip + temp next 24h ---
     hist_top = y + 10
-    hist_height = 240  # a bit taller
+    hist_height = 240
     hist_bottom = hist_top + hist_height
     left = margin
     right = WIDTH - margin - 60
@@ -172,30 +183,47 @@ def render_panel(output_path: str):
     draw.line((left, hist_bottom, right, hist_bottom), fill=(0,0,0,255))
 
     if hist24:
-    
-        MAX_MM_3H = 20.0
+
+        # if the API 3.0 (onecall) is used, I expect hourly predictions
+        is_hourly = ow_use_onecall
+
+        # scale differently depending on API
+        MAX_MM = 10.0 if is_hourly else 20.0
+
         n = len(hist24)
         col_w = (right - left) / max(n, 1)
     
         # --- Draw bars ---
         for i, entry in enumerate(hist24):
-    
-            mm_3h = entry["precip_mm"]
-            mm_clipped = min(mm_3h, MAX_MM_3H)
-    
+
+            rain = entry["precip_mm"]
+
+            # convert 3h → mm/h if using 2.5
+            if not is_hourly:
+                rain = rain / 3.0
+
+            rain_clipped = min(rain, MAX_MM)
             x_center = left + (i + 0.5) * col_w
-    
-            if mm_clipped > 0:
-                h = int((mm_clipped / MAX_MM_3H) * (hist_height - 40))
-    
+
+            if rain_clipped > 0:
+
+                h = int((rain_clipped / MAX_MM) * (hist_height - 40))
+
                 x0 = int(x_center - col_w * 0.3)
                 x1 = int(x_center + col_w * 0.3)
                 y0 = hist_bottom - h
                 y1 = hist_bottom
-    
+
+                shade = 160
+
+                # if OneCall → darken by precipitation probability
+                if is_hourly:
+                    pop = entry["precip_probability"]
+                    shade = int(200 - 120 * pop)
+
                 draw.rectangle(
                     (x0, y0, x1, y1),
-                    fill=(180, 180, 180, 255)
+                    fill=(shade, shade, shade, 255)
                 )
     
         # --- Labels under chart ---
@@ -207,37 +235,55 @@ def render_panel(output_path: str):
     
             x_center = left + (i + 0.5) * col_w
     
-            # --- TIME ---
-            time_label = entry["time"].strftime("%H")
-            bbox = draw.textbbox((0, 0), time_label, font=font_reg)
-            draw.text(
-                (x_center - (bbox[2] - bbox[0]) // 2, row_time_y),
-                time_label,
-                font=font_reg,
-                fill=(0, 0, 0, 255)
-            )
+            # Only show label when hour is multiple of 3
+            hour_value = entry["time"].hour
+            show_label = True
+            if is_hourly:
+                first_hour_value = hist24[0]["time"].hour
+                show_label = ((hour_value - first_hour_value) % 3 == 0)
+
+            if show_label:
     
-            # --- TEMP ---
-            temp_label = f"{int(round(entry['temp_c']))}"
-            bbox = draw.textbbox((0, 0), temp_label, font=font_reg)
-            draw.text(
-                (x_center - (bbox[2] - bbox[0]) // 2, row_temp_y),
-                temp_label,
-                font=font_reg,
-                fill=(0, 0, 0, 255)
-            )
+                # --- TIME ---
+                time_label = entry["time"].strftime("%H")
+                bbox = draw.textbbox((0, 0), time_label, font=font_reg)
+                draw.text(
+                    (x_center - (bbox[2] - bbox[0]) // 2, row_time_y),
+                    time_label,
+                    font=font_reg,
+                    fill=(0, 0, 0, 255)
+                )
+        
+                # --- TEMP ---
+                temp_label = f"{int(round(entry['temp_c']))}"
+                bbox = draw.textbbox((0, 0), temp_label, font=font_reg)
+                draw.text(
+                    (x_center - (bbox[2] - bbox[0]) // 2, row_temp_y),
+                    temp_label,
+                    font=font_reg,
+                    fill=(0, 0, 0, 255)
+                )
+        
+                # --- RAIN mm/h (label every 3 hours only) ---
     
-            # --- RAIN mm/h ---
-            mm_h = entry["precip_mm"] / 3.0
-            rain_label = f"{mm_h:.1f}"
-            bbox = draw.textbbox((0, 0), rain_label, font=font_reg)
-            draw.text(
-                (x_center - (bbox[2] - bbox[0]) // 2, row_rain_y),
-                rain_label,
-                font=font_reg,
-                fill=(0, 0, 0, 255)
-            )
     
+
+                rain = entry["precip_mm"]
+                # Convert 3h → mm/h if using 2.5
+                if not is_hourly:
+                    rain = rain / 3.0
+
+                rain_label = f"{rain:.1f}"
+
+                bbox = draw.textbbox((0, 0), rain_label, font=font_reg)
+                draw.text(
+                    (x_center - (bbox[2] - bbox[0]) // 2, row_rain_y),
+                    rain_label,
+                    font=font_reg,
+                    fill=(0, 0, 0, 255)
+                )
+   
+
         # --- Units column on the right ---
         units_x = right + 10
     
