@@ -5,6 +5,7 @@ export KOBO_HOST="192.168.1.100"
 export KOBO_PORT="2222"
 export KOBO_USER="root"
 export KOBO_PIDFILE="/tmp/kobo_${KOBO_HOST}_ssh.pid"
+export KOBO_ROTATE=1
 
 # ==== WEATHER ====
 # 1000 calls per day are free according to

@@ -7,8 +7,10 @@ source setup.sh
 ./render_panel.py
 [ -f panel.png ] && {
 
-  convert panel.png -rotate 180 output.png
-  mv output.png panel.png
+  if [ "$KOBO_ROTATE" == 1 ]; then
+    convert panel.png -rotate 180 output.png
+    mv output.png panel.png
+  fi
 
 
   # Copia sul Kobo

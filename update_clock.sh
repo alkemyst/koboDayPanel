@@ -9,8 +9,10 @@ python render_clock_overlay.py
 
 [ -f clock_overlay.png ] && {
 
-  convert clock_overlay.png -rotate 180 output.png
-  mv output.png clock_overlay.png
+  if [ "$KOBO_ROTATE" == 1 ]; then
+    convert clock_overlay.png -rotate 180 output.png
+    mv output.png clock_overlay.png
+  fi
 
   # Copia sul Kobo
   scp -q -P$KOBO_PORT clock_overlay.png $KOBO_USER@$KOBO_HOST:/tmp/
