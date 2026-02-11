@@ -10,7 +10,7 @@ if [ -f "$KOBO_PIDFILE" ]; then
     exit 0
   fi
 fi
-ssh -fN -p"$KOBO_PORT" "$KOBO_HOST"
+ssh -fN -p"$KOBO_PORT" "$KOBO_USER@$KOBO_HOST"
 sleep 0.2
 PID=$(pgrep -f "ssh .* -p${KOBO_PORT} .*${KOBO_HOST}" | head -n1)
 echo "$PID" > "$KOBO_PIDFILE"
