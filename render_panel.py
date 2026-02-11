@@ -188,7 +188,7 @@ def render_panel(output_path: str):
         is_hourly = ow_use_onecall
 
         # scale differently depending on API
-        MAX_MM = 10.0 if is_hourly else 20.0
+        MAX_MM = 6.0 if is_hourly else 20.0
 
         n = len(hist24)
         col_w = (right - left) / max(n, 1)
@@ -206,9 +206,7 @@ def render_panel(output_path: str):
             x_center = left + (i + 0.5) * col_w
 
             if rain_clipped > 0:
-
                 h = int((rain_clipped / MAX_MM) * (hist_height - 40))
-
                 x0 = int(x_center - col_w * 0.3)
                 x1 = int(x_center + col_w * 0.3)
                 y0 = hist_bottom - h
@@ -227,9 +225,10 @@ def render_panel(output_path: str):
                 )
     
         # --- Labels under chart ---
-        row_rain_y = hist_bottom + 8
-        row_temp_y = row_rain_y + font_reg.size + 6
-        row_time_y = row_temp_y + font_reg.size + 6
+        # row_rain_y = hist_bottom + 8
+        # row_temp_y = row_rain_y + font_reg.size + 6
+        row_time_y = hist_bottom + 8
+        row_temp_y = row_time_y + font_reg.size + 6
     
         for i, entry in enumerate(hist24):
     
@@ -265,9 +264,6 @@ def render_panel(output_path: str):
                 )
         
                 # --- RAIN mm/h (label every 3 hours only) ---
-    
-    
-
                 rain = entry["precip_mm"]
                 # Convert 3h → mm/h if using 2.5
                 if not is_hourly:
@@ -275,21 +271,29 @@ def render_panel(output_path: str):
 
                 rain_label = f"{rain:.1f}"
 
-                bbox = draw.textbbox((0, 0), rain_label, font=font_reg)
-                draw.text(
-                    (x_center - (bbox[2] - bbox[0]) // 2, row_rain_y),
-                    rain_label,
-                    font=font_reg,
-                    fill=(0, 0, 0, 255)
-                )
-   
+                #bbox = draw.textbbox((0, 0), rain_label, font=font_reg)
+                #draw.text(
+                #    (x_center - (bbox[2] - bbox[0]) // 2, row_rain_y),
+                #    rain_label,
+                #    font=font_reg,
+                #    fill=(0, 0, 0, 255)
+                #)
+
+        # --- Horizontal white segmentation lines (1 mm/h each) ---
+        for mm in range(1, int(MAX_MM) + 1):
+            y_line = hist_bottom - int((mm / MAX_MM) * (hist_height - 40))
+            draw.line(
+                (left, y_line, right, y_line),
+                fill=(255, 255, 255, 255),  # pure white
+                width=3
+            )
 
         # --- Units column on the right ---
         units_x = right + 10
     
         draw.text((units_x, row_time_y), "ora", font=font_small, fill=(0,0,0,255))
         draw.text((units_x, row_temp_y), "°C", font=font_small, fill=(0,0,0,255))
-        draw.text((units_x, row_rain_y), "mm/h", font=font_small, fill=(0,0,0,255))
+        # draw.text((units_x, row_rain_y), "mm/h", font=font_small, fill=(0,0,0,255))
     
         # Move y below everything
         y = row_time_y + font_small.size + 40
