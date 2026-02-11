@@ -2,15 +2,17 @@ import requests
 from datetime import datetime, timedelta, timezone
 from weather_theme import get_eink_icon_for_weather_id  # se lo usi già
 
-def get_meteo(key, town_code):
+def get_meteo(key, lat, lon):
     """
     Come prima: meteo attuale.
     """
     url = "https://api.openweathermap.org/data/2.5/weather"
     params = {
-        "id": town_code,
+        "lat": lat,
+        "lon": lon,
         "units": "metric",
         "appid": key,
+        "lang" : "it",
     }
 
     resp = requests.get(url, params=params)
@@ -34,7 +36,7 @@ def get_meteo(key, town_code):
     return meteo
 
 
-def get_next24h_precip_and_temp(key, town_code):
+def get_next24h_precip_and_temp(key, lat, lon):
     """
     Usa /data/2.5/forecast per ottenere precipitazioni e temperature
     previste nelle prossime 24 ore, come lista di
@@ -42,9 +44,11 @@ def get_next24h_precip_and_temp(key, town_code):
     """
     url = "https://api.openweathermap.org/data/2.5/forecast"
     params = {
-        "id": town_code,
+        "lat": lat,
+        "lon": lon,
         "units": "metric",
         "appid": key,
+        "lang" : "it",
     }
 
     resp = requests.get(url, params=params)
@@ -82,16 +86,18 @@ def get_next24h_precip_and_temp(key, town_code):
     hist.sort(key=lambda x: x["time"])
     return hist
 
-def get_today_precip_histogram(key, town_code):
+def get_today_precip_histogram(key, lat, lon):
     """
     Usa /data/2.5/forecast per ottenere le precipitazioni previste
     oggi (rain["3h"] in mm) come lista di {time, precip_mm}.
     """
     url = "https://api.openweathermap.org/data/2.5/forecast"
     params = {
-        "id": town_code,
+        "lat": lat,
+        "lon": lon,
         "units": "metric",
         "appid": key,
+        "lang" : "it",
     }
 
     resp = requests.get(url, params=params)
