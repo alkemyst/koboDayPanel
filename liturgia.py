@@ -185,6 +185,37 @@ def standardize_gospel_ref(verses_line: str) -> str:
     ref = ref.replace("-", "–")  # en dash
     return f"{book} {ref}".strip()
 
+from bs4 import NavigableString
+
+def _quote_from_same_p(strong_tag: Tag) -> str:
+    """
+    Se la pagina è tipo:
+      <p><strong>VANGELO<br/></strong> CITAZIONE ...</p>
+    estrae la citazione prendendo tutto ciò che segue il <strong> nello stesso <p>.
+    """
+    p = strong_tag.find_parent("p")
+    if not p:
+        return ""
+
+    # Prendi tutto ciò che viene DOPO lo <strong> dentro lo stesso <p>
+    parts = []
+    for node in strong_tag.next_siblings:
+        if isinstance(node, Tag) and node.name == "br":
+            continue
+        if isinstance(node, NavigableString):
+            t = str(node).strip()
+            if t:
+                parts.append(t)
+        elif isinstance(node, Tag):
+            t = node.get_text(" ", strip=True)
+            if t:
+                parts.append(t)
+
+    quote = _normalize_spaces(" ".join(parts))
+
+    # Se per caso ha incluso di nuovo "VANGELO" o roba strana, pulisci
+    quote = re.sub(r"^\s*VANGELO\s*", "", quote, flags=re.IGNORECASE).strip()
+    return quote
 
 def parse_gospel_from_html(html: str):
     soup = BeautifulSoup(html, "html.parser")
@@ -197,14 +228,16 @@ def parse_gospel_from_html(html: str):
         raise ValueError("Sezione 'VANGELO' non trovata.")
 
     # ---- QUOTE ----
-    quote = ""
-    p = _next_p_after(vangelo_strong)
-    while p:
-        em = p.find("em")
-        if em:
-            quote = _normalize_spaces(em.get_text(" ", strip=True))
-            break
-        p = p.find_next("p")
+    quote = _quote_from_same_p(vangelo_strong)
+
+    if not quote:
+        p = _next_p_after(vangelo_strong)
+        while p:
+            em = p.find("em")
+            if em:
+                quote = _normalize_spaces(em.get_text(" ", strip=True))
+                break
+            p = p.find_next("p")
 
     if not quote:
         raise ValueError("Citazione sotto 'VANGELO' non trovata.")
