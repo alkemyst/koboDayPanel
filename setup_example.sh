@@ -18,7 +18,8 @@ export OPENWEATEHR_LON="0.00" # Longitude
 
 # ==== TIME AND CALENDAR ====
 export TIMEZONE="Europe/Berlin" # Your time zone
-export GOOGLE_CALENDAR_ICAL="https://calendar.google.com/calendar/ical/xxxxxxxxx/basic.ics"
+# Uno o piu' calendari, separati da virgola: gli eventi vengono uniti
+export GOOGLE_CALENDAR_ICAL="https://calendar.google.com/calendar/ical/xxxxxxxxx/basic.ics,https://calendar.google.com/calendar/ical/yyyyyyyyy/basic.ics"
 
 source .venv/bin/activate
 
