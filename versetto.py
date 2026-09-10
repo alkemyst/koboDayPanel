@@ -31,15 +31,15 @@ def get_versetto_del_giorno_daily_verses():
 
     return "", "", versetto, riferimento, testo
 
-def get_versetto_del_giorno_laparola():
+def get_versetto_del_giorno_cei():
     gospel = get_gospel_of_the_day()
     return gospel.page_date, gospel.saints, gospel.quote, gospel.verses, gospel.text
 
-def get_versetto_del_giorno(source = "laparola.net"):
+def get_versetto_del_giorno(source = "cei"):
     if source == "daily_verses":
         return get_versetto_del_giorno_daily_verses()
-    if source == "laparola.net":
-        return get_versetto_del_giorno_laparola()
+    if source == "cei":
+        return get_versetto_del_giorno_cei()
     else:
         raise ValueError(f"Source '{source}' non supportato")
 

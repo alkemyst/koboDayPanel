@@ -4,17 +4,39 @@ import json
 import os
 import re
 from dataclasses import dataclass, asdict
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from typing import Optional
 
 import requests
 from bs4 import BeautifulSoup, Tag
 
-URL = "https://www.laparola.it/romano/liturgia-della-parola/"
-timeZone=os.getenv("TIMEZONE")
+# Liturgia del giorno ufficiale della Conferenza Episcopale Italiana (CEI).
+URL = "https://www.chiesacattolica.it/liturgia-del-giorno/"
+timeZone = os.getenv("TIMEZONE")
 TZ = ZoneInfo(timeZone)
 CACHE_DIR = "cache"
+
+USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+)
+
+MONTHS = {
+    "gennaio": 1,
+    "febbraio": 2,
+    "marzo": 3,
+    "aprile": 4,
+    "maggio": 5,
+    "giugno": 6,
+    "luglio": 7,
+    "agosto": 8,
+    "settembre": 9,
+    "ottobre": 10,
+    "novembre": 11,
+    "dicembre": 12,
+}
+
 
 @dataclass
 class GospelData:
@@ -37,250 +59,144 @@ def _cache_path(day_iso: str, cache_dir: str) -> str:
 
 
 def _normalize_spaces(s: str) -> str:
-    return " ".join((s or "").split()).strip()
+    return " ".join((s or "").replace("\xa0", " ").split()).strip()
 
 
-import re
-
-
-def parse_page_date(soup: BeautifulSoup) -> str | None:
-    """
-    Cerca una data nel formato tipo:
-    'Lunedì 10 febbraio 2026'
-    e la converte in YYYY-MM-DD.
-    Se non trovata ritorna None.
-    """
-
-    text = soup.get_text(" ", strip=True)
-
-    m = re.search(
-        r"\b(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4})",
-        text,
-        flags=re.IGNORECASE,
-    )
-
-    if not m:
-        return None
-
-    day = int(m.group(1))
-    month_name = m.group(2).lower()
-    year = int(m.group(3))
-
-    months = {
-        "gennaio": 1,
-        "febbraio": 2,
-        "marzo": 3,
-        "aprile": 4,
-        "maggio": 5,
-        "giugno": 6,
-        "luglio": 7,
-        "agosto": 8,
-        "settembre": 9,
-        "ottobre": 10,
-        "novembre": 11,
-        "dicembre": 12,
-    }
-
-    month = months[month_name]
-    return f"{year:04d}-{month:02d}-{day:02d}"
-
-def parse_saints_of_the_day(soup: BeautifulSoup) -> str:
-    """
-    Estrae i santi prendendo il testo tra il primo e il secondo <br>
-    dopo la data.
-    """
-
-    date_re = re.compile(
-        r"\b\d{1,2}\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+\d{4}\b",
-        flags=re.IGNORECASE,
-    )
-
-    # trova <strong> con la data
-    for strong in soup.find_all("strong"):
-        if strong.string and date_re.search(strong.string):
-
-            p = strong.find_parent("p")
-            if not p:
-                continue
-
-            br_tags = p.find_all("br")
-            if len(br_tags) < 2:
-                continue
-
-            # testo tra primo e secondo <br>
-            text_parts = []
-            for sibling in br_tags[0].next_siblings:
-                if sibling == br_tags[1]:
-                    break
-                if isinstance(sibling, str):
-                    text_parts.append(sibling.strip())
-                else:
-                    text_parts.append(sibling.get_text(strip=True))
-
-            saints = " ".join(t for t in text_parts if t).strip()
-            return saints
-
-    return ""
+def day_url(day_iso: str, url: str = URL) -> str:
+    """URL della liturgia per un giorno preciso (?data-liturgia=YYYYMMDD)."""
+    return f"{url}?data-liturgia={day_iso.replace('-', '')}"
 
 
 def fetch_page_html(url: str = URL, timeout: int = 20) -> str:
-    headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; gospel-fetcher/1.0)"
-    }
-    r = requests.get(url, headers=headers, timeout=timeout)
+    r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
     r.raise_for_status()
     return r.text
 
 
-def _find_strong_tag(soup: BeautifulSoup, text_exact: str) -> Optional[Tag]:
-    target = _normalize_spaces(text_exact).lower()
-    for strong in soup.find_all("strong"):
-        t = _normalize_spaces(strong.get_text(" ", strip=True)).lower()
-        if t == target:
-            return strong
-    return None
+def parse_page_date(soup: BeautifulSoup) -> str | None:
+    """Legge 'venerdì 25 Dicembre 2026' dall'intestazione e ritorna YYYY-MM-DD."""
+    # data della liturgia mostrata (segue il giorno richiesto), non il widget "oggi"
+    day_tag = soup.find(class_="cci-data-estesa-liturgia") or soup.find(class_="day")
+    text = day_tag.get_text(" ", strip=True) if day_tag else soup.get_text(" ", strip=True)
 
-
-def _next_p_after(tag: Tag) -> Optional[Tag]:
-    cur = tag
-    while cur is not None:
-        cur = cur.find_next()
-        if isinstance(cur, Tag) and cur.name == "p":
-            return cur
-    return None
-
-
-
-def standardize_gospel_ref(verses_line: str) -> str:
-    """
-    Input tipico: 'Dal Vangelo secondo Marco 6,53-56'
-    Output:        'Marco 6,53–56'
-    Se non riesce a parsare, ritorna una versione ripulita della stringa.
-    """
-    s = " ".join((verses_line or "").split()).strip()
-
-    # rimuove eventuale '+' iniziale già tolto altrove, ma ok anche se presente
-    s = s.lstrip("+").strip()
-
-    # Cerca: "Dal Vangelo secondo <Libro> <Rif>"
-    # Libro: parole (anche con apostrofi/accents), es: "Marco", "Giovanni"
-    # Rif: qualcosa tipo 6,53-56 oppure 6,53–56
     m = re.search(
-        r"dal\s+vangelo\s+secondo\s+(?P<book>[A-Za-zÀ-ÿ'’]+)\s+(?P<ref>\d+,\d+(?:[-–]\d+)?)",
-        s,
+        r"\b(\d{1,2})\s+(" + "|".join(MONTHS) + r")\s+(\d{4})",
+        text,
         flags=re.IGNORECASE,
     )
     if not m:
-        # fallback: prova a prendere l'ultima parte "Libro ...numeri"
-        m2 = re.search(r"(?P<book>[A-Za-zÀ-ÿ'’]+)\s+(?P<ref>\d+,\d+(?:[-–]\d+)?)$", s)
-        if not m2:
-            return s.strip()
-        book = m2.group("book")
-        ref = m2.group("ref")
-    else:
-        book = m.group("book")
-        ref = m.group("ref")
+        return None
 
-    # normalizza dash
-    ref = ref.replace("-", "–")  # en dash
-    return f"{book} {ref}".strip()
+    return f"{int(m.group(3)):04d}-{MONTHS[m.group(2).lower()]:02d}-{int(m.group(1)):02d}"
 
-from bs4 import NavigableString
 
-def _quote_from_same_p(strong_tag: Tag) -> str:
+def parse_saints_of_the_day(soup: BeautifulSoup, page_date: str | None = None) -> str:
     """
-    Se la pagina è tipo:
-      <p><strong>VANGELO<br/></strong> CITAZIONE ...</p>
-    estrae la citazione prendendo tutto ciò che segue il <strong> nello stesso <p>.
+    Santo/memoria del giorno (l'<h5> del widget accanto alla data).
+    Il widget mostra sempre *oggi*: lo uso solo se coincide con il giorno
+    della liturgia, altrimenti ripiego sul titolo liturgico del giorno.
     """
-    p = strong_tag.find_parent("p")
-    if not p:
-        return ""
+    day_tag = soup.find(class_="day")
+    if day_tag:
+        widget_date = None
+        m = re.search(
+            r"\b(\d{1,2})\s+(" + "|".join(MONTHS) + r")\s+(\d{4})",
+            day_tag.get_text(" ", strip=True),
+            flags=re.IGNORECASE,
+        )
+        if m:
+            widget_date = (
+                f"{int(m.group(3)):04d}-{MONTHS[m.group(2).lower()]:02d}-{int(m.group(1)):02d}"
+            )
 
-    # Prendi tutto ciò che viene DOPO lo <strong> dentro lo stesso <p>
-    parts = []
-    for node in strong_tag.next_siblings:
-        if isinstance(node, Tag) and node.name == "br":
-            continue
-        if isinstance(node, NavigableString):
-            t = str(node).strip()
-            if t:
-                parts.append(t)
-        elif isinstance(node, Tag):
-            t = node.get_text(" ", strip=True)
-            if t:
-                parts.append(t)
+        if page_date is None or widget_date == page_date:
+            h5 = day_tag.find_next("h5")
+            if h5:
+                saints = _normalize_spaces(h5.get_text(" ", strip=True))
+                if saints:
+                    return saints
 
-    quote = _normalize_spaces(" ".join(parts))
+    title = soup.find(class_="cci_content_single_title")
+    if title:
+        return _normalize_spaces(title.get_text(" ", strip=True)).capitalize()
 
-    # Se per caso ha incluso di nuovo "VANGELO" o roba strana, pulisci
-    quote = re.sub(r"^\s*VANGELO\s*", "", quote, flags=re.IGNORECASE).strip()
-    return quote
+    return ""
+
+
+def _gospel_section(soup: BeautifulSoup) -> Optional[Tag]:
+    for t in soup.select(".cci-liturgia-giorno-section-title"):
+        if _normalize_spaces(t.get_text()).lower() == "vangelo":
+            return t
+    return None
+
 
 def parse_gospel_from_html(html: str):
     soup = BeautifulSoup(html, "html.parser")
 
     page_date = parse_page_date(soup)
-    saints = parse_saints_of_the_day(soup)
+    saints = parse_saints_of_the_day(soup, page_date)
 
-    vangelo_strong = _find_strong_tag(soup, "VANGELO")
-    if not vangelo_strong:
-        raise ValueError("Sezione 'VANGELO' non trovata.")
+    title = _gospel_section(soup)
+    if not title:
+        raise ValueError("Sezione 'Vangelo' non trovata.")
 
-    # ---- QUOTE ----
-    quote = _quote_from_same_p(vangelo_strong)
+    # ---- QUOTE: sottotitolo, la "versione breve" del vangelo ----
+    quote = ""
+    subtitle = title.find_next(class_="cci-liturgia-giorno-section-subtitle")
+    content = title.find_next(class_="cci-liturgia-giorno-section-content")
+    # il sottotitolo appartiene al vangelo solo se precede il suo contenuto
+    if subtitle and content and subtitle.sourceline is not None and content.sourceline is not None:
+        if subtitle.sourceline <= content.sourceline:
+            quote = _normalize_spaces(subtitle.get_text(" ", strip=True))
+    elif subtitle:
+        quote = _normalize_spaces(subtitle.get_text(" ", strip=True))
 
-    if not quote:
-        p = _next_p_after(vangelo_strong)
-        while p:
-            em = p.find("em")
-            if em:
-                quote = _normalize_spaces(em.get_text(" ", strip=True))
-                break
-            p = p.find_next("p")
+    if not content:
+        raise ValueError("Testo del vangelo non trovato.")
 
-    if not quote:
-        raise ValueError("Citazione sotto 'VANGELO' non trovata.")
-
-    # ---- VERSES ----
+    # ---- VERSES: il riferimento linkato a BibbiaEdu, es. 'Lc 6,27-38' ----
     verses = ""
-    dal_vangelo_strong = None
-    for strong in soup.find_all("strong"):
-        t = _normalize_spaces(strong.get_text(" ", strip=True))
-        if t.lower().startswith("+ dal vangelo"):
-            dal_vangelo_strong = strong
-            raw_verses = t.lstrip("+").strip()
-            verses = standardize_gospel_ref(raw_verses)
-            break
-
-    if not verses or not dal_vangelo_strong:
-        raise ValueError("Riga '+ Dal Vangelo ...' non trovata.")
+    link = content.select_one(".bibbiaedu-linked a")
+    if link:
+        verses = _normalize_spaces(link.get_text(" ", strip=True))
+    if not verses:
+        m = re.search(
+            r"\b([1-3]?\s?[A-Za-zÀ-ÿ]{2,4})\s(\d+,\s?\d+[\d,.\-–\s]*)",
+            _normalize_spaces(content.get_text(" ", strip=True)),
+        )
+        if m:
+            verses = _normalize_spaces(f"{m.group(1)} {m.group(2)}")
+    if not verses:
+        raise ValueError("Riferimento del vangelo non trovato.")
 
     # ---- FULL TEXT ----
-    paragraphs = []
-    p = _next_p_after(dal_vangelo_strong)
+    # Il vangelo puo' stare in <p> separati oppure tutto in un <p> con <br>:
+    # prendo il testo del blocco, taglio l'intestazione fino al riferimento
+    # e mi fermo a "Parola del Signore."
+    raw = content.get_text("\n", strip=True)
+    raw = raw.replace("\xa0", " ")
 
-    while p:
-        txt = _normalize_spaces(p.get_text(" ", strip=True))
-
-        if txt.lower() == "parola del signore.":
+    lines = []
+    started = False
+    for line in raw.split("\n"):
+        line = _normalize_spaces(line)
+        if not line:
+            continue
+        if not started:
+            # salta l'intestazione: 'Dal Vangelo secondo ...' e il riferimento
+            if line == verses or line.lower().startswith("dal vangelo secondo"):
+                continue
+            started = True
+        if line.lower() == "parola del signore.":
             break
+        lines.append(line)
 
-        if p.find("strong"):
-            strong_text = _normalize_spaces(
-                p.find("strong").get_text(" ", strip=True)
-            ).lower()
-            if strong_text == "omelia":
-                break
+    full_text = " ".join(lines).strip()
 
-        if txt:
-            paragraphs.append(txt)
+    if not quote:
+        # ripiego: prima frase del vangelo
+        quote = full_text.split("\n\n")[0] if full_text else ""
 
-        p = p.find_next("p")
-
-    full_text = "\n\n".join(paragraphs).strip()
-
-    # ✅ ORA ritorna 5 valori
     return (
         page_date,
         saints.strip(),
@@ -307,15 +223,16 @@ def get_gospel_of_the_day(
             data = json.load(f)
         return GospelData(**data)
 
-    # ---- Fetch ----
-    html = fetch_page_html(url=url)
+    # ---- Fetch (chiedo esplicitamente il giorno di oggi) ----
+    page_url = day_url(today, url)
+    html = fetch_page_html(url=page_url)
 
     page_date, saints, quote, verses, text = parse_gospel_from_html(html)
 
     result = GospelData(
         date=today,
         page_date=page_date,
-        url=url,
+        url=page_url,
         fetched_at=datetime.now(tz).isoformat(timespec="seconds"),
         saints=saints.strip(),
         quote=quote.strip(),
@@ -330,3 +247,9 @@ def get_gospel_of_the_day(
 
     return result
 
+
+if __name__ == "__main__":
+    g = get_gospel_of_the_day(force_refresh=True)
+    print(g.page_date, "|", g.saints)
+    print(g.quote)
+    print(g.verses)

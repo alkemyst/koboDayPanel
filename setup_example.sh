@@ -20,3 +20,5 @@ export OPENWEATEHR_LON="0.00" # Longitude
 export TIMEZONE="Europe/Berlin" # Your time zone
 export GOOGLE_CALENDAR_ICAL="https://calendar.google.com/calendar/ical/xxxxxxxxx/basic.ics"
 
+source .venv/bin/activate
+
