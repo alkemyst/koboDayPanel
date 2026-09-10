@@ -37,7 +37,7 @@ install_fbink_system.sh
 
 7. setup python environment
 ```bash
-pip install --user --break-system-packages -r requirements.txt
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 ```
 
 ## Usage
