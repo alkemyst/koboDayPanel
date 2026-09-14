@@ -20,7 +20,33 @@ else:
 # Kobo Aura H2O resolution (portrait)
 WIDTH, HEIGHT = 1080, 1430
 
-citazione_estesa = False 
+citazione_estesa = False
+
+# Mostra solo l'ora di inizio degli appuntamenti invece dell'intervallo
+cal_only_start = os.getenv("CALENDAR_ONLY_START_TIME", "0") == "1"
+# Minuti ad apice: 10³² invece di 10:32
+cal_superscript = os.getenv("CALENDAR_SUPERSCRIPT_MINUTES", "1") == "1"
+
+SUPERSCRIPT_DIGITS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def _format_time(dt) -> str:
+    if cal_superscript:
+        return dt.strftime("%H") + dt.strftime("%M").translate(SUPERSCRIPT_DIGITS)
+    return dt.strftime("%H:%M")
+
+
+def _format_event(ev) -> str:
+    if ev["all_day"]:
+        return ev["summary"]
+
+    start = _format_time(ev["start"])
+    if cal_only_start or not ev["end"]:
+        return f"{start} {ev['summary']}"
+
+    # en dash per l'intervallo
+    return f"{start}–{_format_time(ev['end'])} {ev['summary']}"
+
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont:
     """
@@ -332,12 +358,7 @@ def render_panel(output_path: str):
         draw.text((left_x, y_left), "Nessun evento", font=event_font, fill=(0,0,0,255))
     else:
         for ev in events:
-            if ev["all_day"]:
-                text = f"{ev['summary']}"
-            else:
-                start = ev["start"].strftime("%H:%M")
-                end = ev["end"].strftime("%H:%M") if ev["end"] else ""
-                text = f"{start}–{end} {ev['summary']}"
+            text = _format_event(ev)
 
             lines = _wrap_text(draw, text, event_font, col_width)
 
@@ -355,12 +376,7 @@ def render_panel(output_path: str):
         draw.text((right_x, y_right), "Nessun evento", font=event_font, fill=(0,0,0,255))
     else:
         for ev in tomorrow_events:
-            if ev["all_day"]:
-                text = f"{ev['summary']}"
-            else:
-                start = ev["start"].strftime("%H:%M")
-                end = ev["end"].strftime("%H:%M") if ev["end"] else ""
-                text = f"{start}–{end} {ev['summary']}"
+            text = _format_event(ev)
 
             lines = _wrap_text(draw, text, event_font, col_width)
 

@@ -197,6 +197,9 @@ def parse_gospel_from_html(html: str):
         # ripiego: prima frase del vangelo
         quote = full_text.split("\n\n")[0] if full_text else ""
 
+    # en dash negli intervalli di versetti: 'Lc 6,27-38' -> 'Lc 6,27–38'
+    verses = verses.replace("-", "–")
+
     return (
         page_date,
         saints.strip(),

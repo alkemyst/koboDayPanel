@@ -18,8 +18,14 @@ export OPENWEATEHR_LON="0.00" # Longitude
 
 # ==== TIME AND CALENDAR ====
 export TIMEZONE="Europe/Berlin" # Your time zone
-# Uno o piu' calendari, separati da virgola: gli eventi vengono uniti
+# One or more calendars, comma separated: their events are merged
 export GOOGLE_CALENDAR_ICAL="https://calendar.google.com/calendar/ical/xxxxxxxxx/basic.ics,https://calendar.google.com/calendar/ical/yyyyyyyyy/basic.ics"
+
+# Show only the start time of appointments (1) instead of the full
+# start-end range (0)
+export CALENDAR_ONLY_START_TIME=0
+# Write minutes as superscript, 10³² instead of 10:32 (1 = on, the default)
+export CALENDAR_SUPERSCRIPT_MINUTES=1
 
 source .venv/bin/activate
 
