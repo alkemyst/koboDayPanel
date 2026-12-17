@@ -4,3 +4,5 @@ setup.sh
 panel.png
 clock_overlay.png
 .venv/
+.env
+ssh/

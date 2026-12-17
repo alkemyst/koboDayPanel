@@ -27,5 +27,13 @@ export CALENDAR_ONLY_START_TIME=0
 # Write minutes as superscript, 10³² instead of 10:32 (1 = on, the default)
 export CALENDAR_SUPERSCRIPT_MINUTES=1
 
+# ==== PANEL HEADER ====
+# Text in the top left and top right corners, in strftime format:
+# %a/%A weekday, %b/%B month name, %^a/%^b the same in upper case
+export PANEL_TOPLEFT_FORMAT="%d.%m.%Y"
+export PANEL_TOPRIGHT_FORMAT="%H:%M"
+# Language of weekday and month names (it_IT: lun, gen; en_GB: Mon, Jan)
+export PANEL_LOCALE="it_IT"
+
 source .venv/bin/activate
 

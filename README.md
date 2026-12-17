@@ -41,6 +41,48 @@ sudo apt install python3.14-venv
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 ```
 
+## Docker
+
+As an alternative to steps 3, 4, 6 and 7, the panel can run in a container (no cron job needed).
+
+1. Put your own settings (Kobo address, API key, coordinates, time zone, calendars) in `.env`:
+```bash
+cp .env.example .env
+```
+
+2. Choose the display options (header formats, language, calendar style) in `docker-compose.yaml`.
+
+3. Create a dedicated key, then append `ssh/kobo_key.pub` to `authorized_keys` on the Kobo:
+```bash
+mkdir -p ssh
+ssh-keygen -t ed25519 -N "" -f ssh/kobo_key
+ssh-keyscan -p 2222 yourdevice > ssh/known_hosts
+```
+
+4. Start it:
+```bash
+docker compose up -d --build
+```
+
+After a power-cycle of the Kobo:
+```bash
+docker compose exec kobopanel ./koreader_kill.sh
+docker compose exec kobopanel ./update_all.sh
+```
+
+## Header format
+
+`PANEL_TOPLEFT_FORMAT` and `PANEL_TOPRIGHT_FORMAT` are `strftime` strings; both are refreshed every minute. `PANEL_LOCALE` sets the language of weekday and month names.
+
+| Format | `it_IT` | `en_GB` |
+|---|---|---|
+| `%d.%m.%Y` | 07.01.2027 | 07.01.2027 |
+| `%a %d %b` | gio 07 gen | Thu 07 Jan |
+| `%^a %-d %^b` | GIO 7 GEN | THU 7 JAN |
+| `%A` | giovedì | Thursday |
+
+If the two texts do not fit side by side, the font is reduced.
+
 ## Usage
 
 For the first use, or after a power-cycle, simply run

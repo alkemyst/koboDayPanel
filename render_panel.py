@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 
 import os
-from datetime import datetime
 
 from PIL import Image, ImageDraw, ImageFont
 
 from versetto import get_versetto_del_giorno
 from weather import get_meteo, get_next24h_precip_and_temp
 from calendar_events import get_day_events
-from draw_clock import draw_clock, load_font
+from header import draw_header
 
 ow_use_onecall = os.getenv("OPENWEATHER_USE_ONECALL", "0") == "1"
 if ow_use_onecall:
@@ -125,27 +124,8 @@ def render_panel(output_path: str):
     margin = 40
     y = margin
 
-    # --- 0) Date & Time (big header) ---
-    now = datetime.now()
-    date_str = now.strftime("%d.%m.%Y")
-    time_str = now.strftime("%H:%M")
-
-    font_date = load_font(90)
-
-    # Date (left)
-    draw.text((margin, y), date_str, font=font_date, fill=(0,0,0,255))
-
-    # Clock (right)
-    time_x, time_y, tw, th = draw_clock(
-      draw,
-      width=WIDTH,
-      margin=margin,
-      y_start=y,
-      font_size=90
-    )
-
-    header_height = max(font_date.size, th)
-    y += header_height + 10
+    # --- 0) Intestazione: testi in alto a sinistra e a destra ---
+    y += draw_header(draw, width=WIDTH, margin=margin) + 10
     max_text_width = WIDTH - 2 * margin
 
     # --- 1a) Santi ---
