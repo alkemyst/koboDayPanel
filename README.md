@@ -37,6 +37,7 @@ install_fbink_system.sh
 
 7. setup python environment
 ```bash
+sudo apt install python3.14-venv
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 ```
 
