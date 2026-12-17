@@ -11,7 +11,7 @@ This package contains configuration and resources for setting up a personalized 
 1. Install KOReader
 
 2. to gain the access, first start the ssh with no password, then log in with ssh -P2222 root@yourdevice
-then copy the ssh private key
+then copy the ssh public key
 ```bash
 cd /mnt/onboard/.adds/koreader/settings/SSH/dropbear_ed25519_host_key
 cat >> authorized_keys
