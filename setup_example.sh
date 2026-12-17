@@ -13,8 +13,8 @@ export KOBO_ROTATE=1
 # Remember to check this!
 export OPENWEATHER_USE_ONECALL=0
 export OPENWEATHER_API_KEY=xxxxxxxxxxxx
-export OPENWEATHER_LAT="0.00" # Latitude
-export OPENWEATEHR_LON="0.00" # Longitude
+export OPENWEATHER_API_LAT="0.00" # Latitude
+export OPENWEATEHR_API_LON="0.00" # Longitude
 
 # ==== TIME AND CALENDAR ====
 export TIMEZONE="Europe/Berlin" # Your time zone
