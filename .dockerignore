@@ -1,0 +1,9 @@
+.git
+.venv
+.env
+ssh
+__pycache__
+cache
+setup.sh
+panel.png
+clock_overlay.png

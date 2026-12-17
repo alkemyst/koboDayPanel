@@ -1,0 +1,34 @@
+services:
+  kobopanel:
+    build: .
+    container_name: kobopanel
+    init: true
+    restart: unless-stopped
+    volumes:
+      - ./ssh:/ssh:ro
+    environment:
+      # ==== Aspetto del pannello: si modifica qui ====
+      # Testi in alto a sinistra e a destra, in formato strftime
+      # (%a/%A giorno, %b/%B mese, %^a/%^b in maiuscolo)
+      PANEL_TOPLEFT_FORMAT: "%d.%m.%Y"
+      PANEL_TOPRIGHT_FORMAT: "%H:%M"
+      # Lingua di giorni e mesi (it_IT: lun, gen; en_GB: Mon, Jan)
+      PANEL_LOCALE: "it_IT"
+      # 1 = solo l'ora di inizio degli appuntamenti
+      CALENDAR_ONLY_START_TIME: "0"
+      # 1 = minuti ad apice
+      CALENDAR_SUPERSCRIPT_MINUTES: "1"
+
+      # ==== Impostazioni personali: si modificano in .env ====
+      KOBO_HOST: ${KOBO_HOST:?manca in .env}
+      KOBO_PORT: ${KOBO_PORT:-2222}
+      KOBO_USER: ${KOBO_USER:-root}
+      KOBO_ROTATE: ${KOBO_ROTATE:-1}
+      KOBO_PIDFILE: /tmp/kobo_ssh.pid
+      OPENWEATHER_USE_ONECALL: ${OPENWEATHER_USE_ONECALL:-0}
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:?manca in .env}
+      OPENWEATHER_API_LAT: ${OPENWEATHER_API_LAT:?manca in .env}
+      OPENWEATHER_API_LON: ${OPENWEATHER_API_LON:?manca in .env}
+      TIMEZONE: ${TIMEZONE:?manca in .env}
+      TZ: ${TIMEZONE}
+      GOOGLE_CALENDAR_ICAL: ${GOOGLE_CALENDAR_ICAL:?manca in .env}
